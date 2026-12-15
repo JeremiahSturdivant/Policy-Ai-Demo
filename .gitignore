@@ -1,0 +1,9 @@
+node_modules/
+target/
+dist/
+test-results/
+*.log
+.DS_Store
+
+__pycache__/
+*.pyc

@@ -1,0 +1,362 @@
+{
+  "access.pdf": {
+    "url": "https://www2.census.gov/library/publications/2024/demo/acs-56.pdf",
+    "method": "direct",
+    "sha256": "4b61804e51dd4f32ad8125243f03c81ab38443535b6d38c38f12f110559d17cf"
+  },
+  "aiindex.html": {
+    "url": "https://hai.stanford.edu/ai-index/2025-ai-index-report",
+    "method": "direct",
+    "sha256": "1839e0e46cfc2f26a25d275090b4faa4007abb804168987549a4f4be62d92ee0"
+  },
+  "aiindex26.html": {
+    "url": "https://hai.stanford.edu/ai-index/2026-ai-index-report",
+    "method": "direct",
+    "sha256": "3de0c02cfdbe16b9e4c929c144629a01777f4fcd43686537e7e6c0bdc411d9e7"
+  },
+  "api.md": {
+    "url": "https://www.gao.gov/products/gao-25-107653",
+    "method": "firecrawl",
+    "sha256": "7382bf51fa8135a2e515de474dbfb129b5314a146c6fe3595d22a4b71b1ebff3"
+  },
+  "bls-id.txt": {
+    "url": "https://download.bls.gov/pub/time.series/pr/pr.data.1.AllData",
+    "method": "direct",
+    "sha256": "10dc02e75eb06f6b4b8098ef48f62bc9b84e8096fd72c3f969f40c7f0d4819f5"
+  },
+  "bls-master.txt": {
+    "url": "https://download.bls.gov/pub/time.series/pr/pr.series",
+    "method": "direct",
+    "sha256": "045334d09c62c9f3f4f15b8d9024ac1acde26a2bcac5709f56c102c978a3fc2f"
+  },
+  "calls.md": {
+    "url": "https://www.911.gov/assets/2021-911-Profile-Database-Report_FINAL.pdf",
+    "method": "firecrawl",
+    "sha256": "275b993a1326c802509086256358619b217a534a24240f17a4040ebf022d1221"
+  },
+  "calls.pdf": {
+    "url": "https://www.911.gov/assets/2021-911-Profile-Database-Report_FINAL.pdf",
+    "method": "direct",
+    "sha256": "e0a26c7e8ba2bc7e2497f48876cc0aada85456c6605bd1a96a600bc94be13b22"
+  },
+  "cbo-publications.html": {
+    "url": "https://www.cbo.gov/about/our-products",
+    "method": "direct",
+    "sha256": "f344effbc1d70b717b091a9ba5f5a6285cd3791afe24418d74ed12f975261f26"
+  },
+  "child.html": {
+    "url": "https://www.ncmec.org/cybertiplinedata",
+    "method": "direct",
+    "sha256": "7e40c04a1f1e1ec5fafbbe8ca2470f24f5a948314dc7d5a494212f62ae6482ef"
+  },
+  "city25.pdf": {
+    "url": "https://www.nyc.gov/assets/ccrb/downloads/pdf/policy_pdf/annual_bi-annual/2025CCRBAnnualReport.pdf",
+    "method": "direct",
+    "sha256": "c3c586116be0455f8b55a6bfe533073d4b48e74067b0d3db551b01ff9a0e8a52"
+  },
+  "edai.html": {
+    "url": "https://www.pewresearch.org/internet/2026/02/24/how-teens-use-and-view-ai/",
+    "method": "direct",
+    "sha256": "f933d5772b1e686825af8f96bf6fefbda732d72a85ea8dbd5d1233b01166af34"
+  },
+  "epoch.html": {
+    "url": "https://epoch.ai/data/ai-models",
+    "method": "direct",
+    "sha256": "9f07f0f4ded31c77796e421769feab92ef32c5b60538478dd9debedac0bb1fe1"
+  },
+  "epochdb.csv": {
+    "url": "https://epoch.ai/data/notable_ai_models.csv",
+    "method": "direct",
+    "sha256": "5e0ae390ff3dd5b13fdc623535d5f0ce35cb1449a8bb3906ad9baa6358eb3eda"
+  },
+  "finance.xlsx": {
+    "url": "https://www2.census.gov/programs-surveys/gov-finances/announcements/2024AnnualSuveryofStateandLocalGovernmentFirstLook.xlsx",
+    "method": "direct",
+    "sha256": "2354109486628ee8bfe419a43114de0d7e8503288ad9c8f3044924d74200c046"
+  },
+  "fiscal.xlsx": {
+    "url": "https://www.cbo.gov/system/files/2026-02/51134-2026-02-Historical-Budget-Data.xlsx",
+    "method": "direct",
+    "sha256": "19faa434e65ead0424a87906f696049d9e03d9d872fe60eb080ac7e684fdfc12"
+  },
+  "foia.pdf": {
+    "url": "https://www.justice.gov/oip/media/1450791/dl?inline",
+    "method": "direct",
+    "sha256": "29b458acce8fbef0fd580e53e856ef9ef92a05dd37967b443ef5ff014ddc394f"
+  },
+  "fsa.md": {
+    "url": "https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2025-08-21/federal-student-aid-posts-updated-reports-fsa-data-center",
+    "method": "firecrawl",
+    "sha256": "f8613657882878001919b7d26293d2f2d01a20a4ca90df04a644a7aad1fdfbda"
+  },
+  "hud.pdf": {
+    "url": "https://www.huduser.gov/portal/sites/default/files/pdf/2024-AHAR-Part-1.pdf",
+    "method": "direct",
+    "sha256": "05bebcaddf9499b7573cc90d0b20ae43118d1f7354025b92a349c70780f36b9b"
+  },
+  "hudstate.xlsb": {
+    "url": "https://www.huduser.gov/portal/sites/default/files/xls/2007-2024-PIT-Counts-by-State.xlsb",
+    "method": "direct",
+    "sha256": "d518f62fe42589cdcb5b206503cea55329f097ed78fc977aafdb290fe55743c3"
+  },
+  "improper.html": {
+    "url": "https://www.gao.gov/products/gao-25-107753",
+    "method": "direct",
+    "sha256": "e2deb62400aa8fdbb086e9a11cc15af6bae49ec9ec811fcdd131a65d2e6b44d4"
+  },
+  "inventory.html": {
+    "url": "https://github.com/ombegov/2024-Federal-AI-Use-Case-Inventory",
+    "method": "direct",
+    "sha256": "6d9e2a66fc9bfead1f9a89b37794f392770f8e164dc207f053f7710ef779e75b"
+  },
+  "judicial.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/federal-judicial-caseload-statistics/federal-judicial-caseload-statistics-2025",
+    "method": "direct",
+    "sha256": "b7cd5ee7af8ffcca064616d959c656bb256dcb00b644e13612839649b32f7149"
+  },
+  "leg2014.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/113_2.pdf",
+    "method": "direct",
+    "sha256": "17ef1da4b395ba10f0debdda74e1e5bc48d25779c23372de4ab1c71b95f63f22"
+  },
+  "leg2015.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/114_1.pdf",
+    "method": "direct",
+    "sha256": "8e333c226c64ff8cb2e36f7750a7e8fd43371098cb197bb0654fad67e6623f32"
+  },
+  "leg2016.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/114_2.pdf",
+    "method": "direct",
+    "sha256": "748b83a3bd3e3972ef3a2740261a6544b55f60ea4b39fcdfef381e3374dd74a2"
+  },
+  "leg2017.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/115_1.pdf",
+    "method": "direct",
+    "sha256": "03b190b57cddc33c17ee176e0af8be2c2dbf766cba926ca15639fa9616dd4156"
+  },
+  "leg2018.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/115_2.pdf",
+    "method": "direct",
+    "sha256": "b1bd7fa58955740744ed924f8df761a977a33a1971d420bd307314f54b803325"
+  },
+  "leg2019.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/116_1.pdf",
+    "method": "direct",
+    "sha256": "7f87013d6ce057f4a1cfa9b5b839a73d2b1ec10c30071cf312a3c45fa82bd192"
+  },
+  "leg2020.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/116_2.pdf",
+    "method": "direct",
+    "sha256": "9346c4131b2c5b8e53defec13f36f10816321d986e2663ed6cf49dc02d17ccde"
+  },
+  "leg2021.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/117_1.pdf",
+    "method": "direct",
+    "sha256": "8afae89cde35af107630743e4c4f9c7ec9504fa35c9a8aa567fcd7152ed9b37b"
+  },
+  "leg2022.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/117_2.pdf",
+    "method": "direct",
+    "sha256": "d6b7738b5664e7508e7f15751ad0d7c7db4f0ce92bb4b4f0d17e4d230700471f"
+  },
+  "leg2023.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/118_1.pdf",
+    "method": "direct",
+    "sha256": "cb10c4f61fa7d6a83eff1d8aca4a2b9001a756017bb4948ff5e481c183943a9c"
+  },
+  "leg2024.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/118_2.pdf",
+    "method": "direct",
+    "sha256": "00871f17c621a770e2da58e9e2dd70636430410a31951bc0f31cbc4aa579c708"
+  },
+  "leg2025.pdf": {
+    "url": "https://www.senate.gov/reference/resources/pdf/Resumes/119_1.pdf",
+    "method": "direct",
+    "sha256": "3ac8dfdb279338696b4193dd9fb6445af3976dee81aaf0abd994d90e47306e82"
+  },
+  "lifelineApr2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-04-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "9d5edb3206873f2c774f817cb21351ca9967d43117bd0815dc66c15cdae38cfa"
+  },
+  "lifelineAug2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-08-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "33c2472fef620c40be13a83d0bc69efa9a83f157f48961ef9a250a86188720be"
+  },
+  "lifelineDec2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2026/01/988-In-State-Monthly-Report-2.pdf",
+    "method": "direct",
+    "sha256": "02390b4333bc1f204a7d7a60281dd281fb970bb8cac6e10f3dd53ad5321108bc"
+  },
+  "lifelineFeb2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-02-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "88584bceddc957810b2f1a652157f2d2ef3fa9fd943a2752c03014d54240606a"
+  },
+  "lifelineJan2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-01-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "28302e43cd54c5e06f2f29abeef8c7e70967574d26fbc7482f095effbeecbd36"
+  },
+  "lifelineJul2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-07-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "212ffb0d75ccb3aeba2bac1cf410ad2b68c388cd2f6dedf37853612dd5f6a163"
+  },
+  "lifelineJun2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-06-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "23f2e2cd5f44e964bf98642212952aaf79625e06768b06980dab6dba26818efa"
+  },
+  "lifelineMar2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-03-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "5a7b3cebf856a21e86f100cae3f5762c2f353365a351b03005cdb15333de00e3"
+  },
+  "lifelineMay2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-05-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "b2d32e78d9896804c813c17517fa240b46a2342345587d8f61e77dc83f9cf083"
+  },
+  "lifelineNov2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/12/988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "5742420d4082bcfa91ab7dc1b3d43b196e16df375db806cc652472cd545bcaee"
+  },
+  "lifelineOct2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/11/2025-10-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "024fba8f01e6370748eec7776193e57dc432ad9ba8baeee57067e5911b9d9b97"
+  },
+  "lifelineSep2025.pdf": {
+    "url": "https://988lifeline.org/wp-content/uploads/2025/10/2025-09-988-In-State-Monthly-Report.pdf",
+    "method": "direct",
+    "sha256": "7380888c726312cc87e4a3e3ee4e48f7fd76abbcb52062e591f712bfbc51b42b"
+  },
+  "nist.html": {
+    "url": "https://www.nist.gov/news-events/news/2019/12/nist-study-evaluates-effects-race-age-sex-face-recognition-software",
+    "method": "direct",
+    "sha256": "e665305b545c1c0d1b559cbe46a400071c1e544be579fe2f3bb0d755265a25f7"
+  },
+  "overlap.html": {
+    "url": "https://files.gao.gov/reports/GAO-25-107604/index.html",
+    "method": "direct",
+    "sha256": "ef06daa24a8818bf413ed12d37de073b23cc218e18e8519175b27ce8388fd56d"
+  },
+  "per2022.pdf": {
+    "url": "https://www.fns.usda.gov/sites/default/files/resource-files/snap-fy22-qc-payment-error-rate.pdf",
+    "method": "direct",
+    "sha256": "fc2684f18f3bd7c9ad6019cd781fa3e40107dda5db2958318aa677bb0db17409"
+  },
+  "per2023.pdf": {
+    "url": "https://www.fns.usda.gov/sites/default/files/resource-files/snap-fy23-qc-payment-error-rate.pdf",
+    "method": "direct",
+    "sha256": "167a0ba1aaf0a163d3b0f6077a2fe697a502e5fbed098545071c65fd01a95492"
+  },
+  "per2024.pdf": {
+    "url": "https://www.fns.usda.gov/sites/default/files/resource-files/snap-fy24QC-PER.pdf",
+    "method": "direct",
+    "sha256": "26eefc5c1e388b627a9cd160af97ced90cf09441a276b0beff20f4a534db9b17"
+  },
+  "per2025.pdf": {
+    "url": "https://www.fns.usda.gov/sites/default/files/resource-files/snap-qcfy25-per.pdf",
+    "method": "direct",
+    "sha256": "ae3fc57f2398cea36e9c1322f9f2208a39a7045a4524d259bd1ac22e890c754e"
+  },
+  "pew.html": {
+    "url": "https://www.pewresearch.org/short-reads/2025/01/15/about-a-quarter-of-us-teens-have-used-chatgpt-for-schoolwork-double-the-share-in-2023/",
+    "method": "direct",
+    "sha256": "abc903230e57fb8dc7b055e261eecdce01f738f941863b240ee96b010bc34fae"
+  },
+  "police.md": {
+    "url": "https://www.urban.org/policy-centers/cross-center-initiatives/state-and-local-finance-initiative/state-and-local-backgrounders/criminal-justice-police-corrections-courts-expenditures",
+    "method": "firecrawl",
+    "sha256": "f8d6d45edb53543a71548868756fa0fe1be3529d4b725ac7bfdd543bc35d75d6"
+  },
+  "police_bias.pdf": {
+    "url": "https://bjs.ojp.gov/document/cbpp22.pdf",
+    "method": "direct",
+    "sha256": "983705fde153df78fa80a105e25a5ae1d0168b893b20bffb3296c1269adc9056"
+  },
+  "resume.md": {
+    "url": "https://www.senate.gov/legislative/ResumesofCongressionalActivity1947present.htm",
+    "method": "firecrawl",
+    "sha256": "95dc26f4d904384150d0f7d23d72fcbe18ca6f44bf4135f90342a10a3d52b18a"
+  },
+  "rpt2024.html": {
+    "url": "https://www.fns.usda.gov/snap/qc/timeliness/rpt-fy24",
+    "method": "direct",
+    "sha256": "f931d85d0f0ed4a9d1a4943c508fdbbc61a63c43b1b494b1f845eeec7ee082ff"
+  },
+  "rpt2025.html": {
+    "url": "https://www.fns.usda.gov/snap/qc/timeliness/rpt-fy25",
+    "method": "direct",
+    "sha256": "a227e91a9903133aa46db1fa11ecbcf4e05fe1457bf0b7cd17218f27aa902396"
+  },
+  "snap2022.html": {
+    "url": "https://www.fns.usda.gov/snap/fy-2022-reported-application-processing-timeliness",
+    "method": "direct",
+    "sha256": "1f1fd92067288f9404e0c4dcace80ee6ecf44aeb604219ffc566829f73477521"
+  },
+  "snap2023.html": {
+    "url": "https://www.fns.usda.gov/snap/qc/timeliness/fy23",
+    "method": "direct",
+    "sha256": "042f305a719621b78d8b55ad3754c67d70cc86eca85db2c5eb6a91d92835f655"
+  },
+  "snap2024.html": {
+    "url": "https://www.fns.usda.gov/snap/qc/timeliness/apt-fy24",
+    "method": "direct",
+    "sha256": "05cc76c15dc9052d1ac8818eef1784b117f5d5b008ac88f8e69ff1b6eed5e884"
+  },
+  "snap2025.html": {
+    "url": "https://www.fns.usda.gov/snap/qc/timeliness/apt-fy25",
+    "method": "direct",
+    "sha256": "68eef7e7fb9a08cd455c7bf378a528189a553b41224d0e1cfe7ff0f50da8c1b7"
+  },
+  "teachers.html": {
+    "url": "https://www.rand.org/pubs/research_reports/RRA134-25.html",
+    "method": "direct",
+    "sha256": "074c53e83523f49b60bbde36e514c0378566acde30b14e96cf55f5603e4558d6"
+  },
+  "wire19.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2019",
+    "method": "direct",
+    "sha256": "ad2ac7d64bf81a1348d08bf6c05e7416b031e19b167affb3a363942a74757e9d"
+  },
+  "wire20.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2020",
+    "method": "direct",
+    "sha256": "4ffe08a9df84eb3d12a6330959a089f7fd28e45d10caa51f3dc9f047b6beb0cf"
+  },
+  "wire21.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2021",
+    "method": "direct",
+    "sha256": "2ef908a479b856fefe0be4c04657e08b9a2f8604c35051942b991b57e9850b43"
+  },
+  "wire22.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2022",
+    "method": "direct",
+    "sha256": "5c0cdfd40f82adf1f6a8d3f7d82bd44984c01ea08a08589b58df07256d2b9e31"
+  },
+  "wire23.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2023",
+    "method": "direct",
+    "sha256": "94fa4e8d47ba4e88991f2e243fe6fc733b215cbb6edec67da80fb25cbde70139"
+  },
+  "wire24.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2024",
+    "method": "direct",
+    "sha256": "80701390ca35c70f28c7a223c50601f46411dfb9935278e4a493f74197025dbd"
+  },
+  "wire25.html": {
+    "url": "https://www.uscourts.gov/data-news/reports/statistical-reports/wiretap-reports/wiretap-report-2025",
+    "method": "direct",
+    "sha256": "d8ec5330892042ba3bd193ee647a2c709851c508081f551e34d4899be9cbdf3d"
+  },
+  "work.html": {
+    "url": "https://www.bls.gov/opub/mlr/2025/article/incorporating-ai-impacts-in-bls-employment-projections.htm",
+    "method": "direct",
+    "sha256": "d3d05c951ea314eb493a56b020bbbf736681b603a9cfe29025e3d1f7e1e71ce2"
+  }
+}

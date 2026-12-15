@@ -1,0 +1,53 @@
+region,lower,estimate,upper
+United States,86,88,89
+Alabama,84,90,96
+Alaska,66,73,79
+Arizona,72,77,83
+Arkansas,54,59,63
+California,77,81,85
+Colorado,93,100,100
+Connecticut,92,98,100
+Delaware,85,91,98
+District of Columbia,90,100,100
+Florida,76,81,85
+Georgia,86,92,98
+Hawaii,73,81,88
+Idaho,68,73,78
+Illinois,93,100,100
+Indiana,83,89,95
+Iowa,91,98,100
+Kansas,72,79,86
+Kentucky,69,75,81
+Louisiana,93,99,100
+Maine,87,94,100
+Maryland,77,85,93
+Massachusetts,92,100,100
+Michigan,94,100,100
+Minnesota,86,93,100
+Mississippi,69,74,78
+Missouri,85,92,99
+Montana,69,75,81
+Nebraska,86,93,100
+Nevada,92,98,100
+New Hampshire,75,82,90
+New Jersey,85,91,98
+New Mexico,90,100,100
+New York,86,91,96
+North Carolina,89,95,100
+North Dakota,75,81,88
+Ohio,92,99,100
+Oklahoma,92,98,100
+Oregon,92,100,100
+Pennsylvania,93,100,100
+Rhode Island,93,100,100
+South Carolina,70,76,82
+South Dakota,76,84,92
+Tennessee,78,84,90
+Texas,70,74,77
+Utah,70,76,82
+Vermont,92,99,100
+Virginia,77,83,90
+Washington,93,100,100
+West Virginia,92,98,100
+Wisconsin,92,100,100
+Wyoming,55,63,70
