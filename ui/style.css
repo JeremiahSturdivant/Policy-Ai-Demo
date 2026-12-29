@@ -2689,3 +2689,22 @@ dialog::backdrop {
     padding: 5px 2px;
   }
 }
+
+/* Forced colors drop backgrounds. Keep the ones that carry data or show a selection. */
+@media (forced-colors: active) {
+  .key,
+  .slider input[type="range"],
+  .nav nav button[aria-current]:after,
+  .analysis-tabs button[aria-pressed="true"]:after {
+    forced-color-adjust: none;
+  }
+  .key.band {
+    border: 1px solid CanvasText;
+  }
+  .segments button[aria-pressed="true"],
+  .tags button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

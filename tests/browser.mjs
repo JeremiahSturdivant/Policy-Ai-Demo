@@ -248,6 +248,38 @@ try {
   await assertFit(mobile, "mobile data");
   await click(mobile, "Policy library");
   await assertFit(mobile, "mobile library");
+  // Forced colors replace backgrounds, so anything shown by color alone needs its own rule.
+  for (const colorScheme of ["light", "dark"]) {
+    const contrast = await pageFor(1280, 900);
+    await contrast.emulateMedia({ forcedColors: "active", colorScheme });
+    await contrast.goto(url);
+    await enabled(contrast);
+    const missing = await contrast.evaluate(
+      (canvas) => {
+        const fill = (selector, pseudo) =>
+          getComputedStyle(document.querySelector(selector), pseudo).backgroundColor;
+        return [
+          [".segments [aria-pressed=true]"],
+          [".key.blue"],
+          [".key.band"],
+          [".nav nav [aria-current]", "::after"],
+          [".analysis-tabs [aria-pressed=true]", "::after"],
+        ]
+          .filter(([selector, pseudo]) => fill(selector, pseudo) === canvas)
+          .map(([selector]) => selector)
+          .concat(
+            getComputedStyle(document.querySelector(".slider input")).forcedColorAdjust === "none"
+              ? []
+              : "slider track",
+          );
+      },
+      colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)",
+    );
+    assert.deepEqual(missing, [], colorScheme + " high contrast");
+    await png(contrast, "high-contrast-" + colorScheme);
+    await contrast.close();
+  }
+  console.log("Passed high-contrast states and chart keys");
   const dev = await createServer({
     server: { host: "127.0.0.1", port: 0, strictPort: false, hmr: false },
   });
