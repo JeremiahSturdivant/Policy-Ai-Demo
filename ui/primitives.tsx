@@ -68,6 +68,18 @@ export function Help({
     </>
   );
 }
+/** Sets a figure in the figure face and any unit or words after it in the text face. */
+export function Figure({ text }: { text: string }) {
+  const words = text.match(/^(.*\d\S*)?\s?([A-Za-z][A-Za-z ]*)$/);
+  if (!words || (words[1] === undefined && /\d/.test(text))) return text;
+  return (
+    <>
+      {words[1]}
+      {words[1] && " "}
+      <span className="unit">{words[2]}</span>
+    </>
+  );
+}
 export function Dialog({
   title,
   children,

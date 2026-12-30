@@ -38,7 +38,14 @@ assert(
     html.includes("data:image/webp;base64,"),
 );
 assert(!html.includes("./assets/"));
-const credits = ["react", "react-dom", "lucide-react", "@fontsource-variable/inter"]
+const credits = [
+  "react",
+  "react-dom",
+  "lucide-react",
+  "@fontsource-variable/hanken-grotesk",
+  "@fontsource-variable/newsreader",
+  "@fontsource/ibm-plex-mono",
+]
   .map((pkg) => pkg + "\n" + readFileSync("node_modules/" + pkg + "/LICENSE", "utf8"))
   .join("\n\n");
 const license =

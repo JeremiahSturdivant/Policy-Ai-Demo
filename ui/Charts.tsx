@@ -1,24 +1,17 @@
-import { useId, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
   ChartNoAxesCombined,
   ChevronDown,
-  CircleDollarSign,
-  Clock3,
-  Gauge,
-  Landmark,
   Maximize2,
-  Percent,
   Table2,
-  Users,
-  FileText,
 } from "lucide-react";
 import { change, difference, display } from "./format";
-import type { Metric, Unit } from "./catalog";
+import type { Metric } from "./catalog";
 import type { Output, Frame, Settings } from "./engine";
-import { Dialog, Help } from "./primitives";
+import { Dialog, Figure, Help } from "./primitives";
 
 export type Comparison = { label: string; result: Output; settings: Settings };
 type Coord = [number, number];
@@ -45,8 +38,7 @@ function line(points: Coord[]) {
 }
 
 export function Spark({ values }: { values: number[] }) {
-  const gradient = useId(),
-    lo = Math.min(...values),
+  const lo = Math.min(...values),
     hi = Math.max(...values);
   const points: Coord[] = values.map((v, i) => [
     2 + (88 * i) / (values.length - 1),
@@ -55,39 +47,26 @@ export function Spark({ values }: { values: number[] }) {
   const path = line(points);
   return (
     <svg className="sparkline" aria-hidden="true" viewBox="0 0 92 44" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity=".22" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity=".01" />
-        </linearGradient>
-      </defs>
-      <path d={path + " L90 44 L2 44Z"} fill={"url(#" + gradient + ")"} />
       <path
         d={path}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
+        strokeWidth="1.5"
         vectorEffect="non-scaling-stroke"
       />
     </svg>
   );
 }
-function metricIcon(unit: Unit, i: number) {
-  if (unit === "people") return Users;
-  if (unit === "pct" || unit === "pp") return Percent;
-  if (unit === "usd") return [Landmark, CircleDollarSign, CircleDollarSign][i];
-  if (unit === "days" || unit === "hours") return Clock3;
-  return [FileText, ChartNoAxesCombined, Gauge][i];
-}
 export function Kpis({
   result,
   metrics,
+  index,
   select,
   compare,
 }: {
   result: Output;
   metrics: Metric[];
+  index: number;
   select: (m: number) => void;
   compare?: Comparison;
 }) {
@@ -97,20 +76,17 @@ export function Kpis({
         const value = result.end.policy[i];
         const base = compare ? compare.result.end.policy[i] : result.end.baseline[i];
         const diff = change(value, base, m);
-        const Icon = metricIcon(m.unit, i);
         const Arrow = diff.sign > 0 ? ArrowUpRight : ArrowDownRight;
         return (
-          <div className={"card kpi kpi-" + i} key={m.label}>
+          <div className={"card kpi" + (i === index ? " plotted" : "")} key={m.label}>
             <div className="kpi-label">
-              <span className="tile">
-                <Icon size={17} />
-              </span>
               {m.label}
               <Help label={m.label} text={m.note} />
             </div>
             <button
               type="button"
               className="stat"
+              aria-pressed={i === index}
               onClick={() => select(i)}
               title={"Plot " + m.label}
               aria-label={m.label + " " + display(value, m.unit) + ". Show in chart"}
@@ -120,7 +96,7 @@ export function Kpis({
             <div className="delta">
               <span className={diff.tone}>
                 {diff.sign !== 0 && <Arrow strokeWidth={2.5} size={15} />}
-                {diff.text}
+                <Figure text={diff.text} />
               </span>{" "}
               vs {compare ? "comparison" : "baseline"}
             </div>
@@ -171,7 +147,6 @@ export function LineChart({
 }: { band: boolean } & Omit<ChartProps, "select">) {
   const holder = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<null | number>(null);
-  const id = useId();
   const [width, setWidth] = useState(680);
   useEffect(() => {
     const node = holder.current!;
@@ -188,14 +163,14 @@ export function LineChart({
   const height = expanded
     ? Math.max(230, Math.min(490, window.innerHeight - 260))
     : width < 520
-      ? 235
-      : 250;
+      ? 250
+      : 330;
   const other = compare?.result.series;
   const { start, stop, ticks } = axis(...range(series, index, band, other));
   const labels = ticks.map((t) => display(t, unit, "axis"));
   const left = Math.max(
     40,
-    Math.max(...labels.map((t) => t.length)) * (width < 500 ? 6.4 : 7.1) + 14,
+    Math.max(...labels.map((t) => t.length)) * (width < 500 ? 6.7 : 7.3) + 14,
   );
   const right = 20,
     bottom = 35,
@@ -206,6 +181,7 @@ export function LineChart({
   const coords = (k: keyof Omit<Frame, "year">, s = series): Coord[] =>
     s.map((d, i) => [x(i), y(d[k][index])]);
   const points = coords("policy");
+  const [endX, endY] = points[last];
   const focus = hover !== null && hover <= last ? hover : null;
   const current = focus !== null ? series[focus] : null;
   const setAt = (pixel: number) => {
@@ -255,12 +231,6 @@ export function LineChart({
       }}
     >
       <svg width="100%" height={height} viewBox={"0 0 " + width + " " + height} aria-hidden="true">
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#427eff" stopOpacity=".15" />
-            <stop offset="1" stopColor="#427eff" stopOpacity=".008" />
-          </linearGradient>
-        </defs>
         {ticks.map((v, i) => (
           <g key={i}>
             <line
@@ -268,8 +238,7 @@ export function LineChart({
               x2={width - right}
               y1={y(v)}
               y2={y(v)}
-              stroke="#dce3f0"
-              strokeDasharray={i === 0 ? undefined : "4 4"}
+              className={i === 0 ? "axis-line" : "grid-line"}
             />
             <text x={left - 12} y={y(v) + 4} textAnchor="end">
               {labels[i]}
@@ -284,78 +253,29 @@ export function LineChart({
               </text>
             ),
         )}
-        <path
-          fill={"url(#" + id + ")"}
-          d={
-            line(points) +
-            " L" +
-            x(last) +
-            " " +
-            (height - bottom) +
-            " L" +
-            left +
-            " " +
-            (height - bottom) +
-            "Z"
-          }
-        />
-        {band && <path d={bandPath} fill="#4079ff" opacity=".15" />}
-        <path
-          d={line(coords("baseline"))}
-          fill="none"
-          stroke="#92a0b7"
-          strokeWidth="2.3"
-          strokeDasharray="6 6"
-          strokeLinecap="round"
-        />
-        {other && (
-          <path
-            d={line(coords("policy", other))}
-            stroke="#9250d8"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeDasharray="9 3"
-            fill="none"
-          />
-        )}
-        <path d={line(points)} stroke="#285df0" strokeWidth="3" strokeLinecap="round" fill="none" />
-        {points.map(
-          ([px, py], i) =>
-            (i % skip === 0 || i === last) && (
-              <circle
-                key={i}
-                cx={px}
-                cy={py}
-                r={i === last ? 4.5 : 3.5}
-                fill={i === last ? "#285df0" : "white"}
-                stroke="#285df0"
-                strokeWidth={2.2}
-              />
-            ),
+        {band && <path d={bandPath} className="band-area" />}
+        <path d={line(coords("baseline"))} className="series-baseline" />
+        {other && <path d={line(coords("policy", other))} className="series-comparison" />}
+        <path d={line(points)} className="series-policy" />
+        <circle cx={endX} cy={endY} r={4.5} className="mark-policy" />
+        {focus === null && (
+          <text
+            x={endX}
+            y={endY < top + 22 ? endY + 22 : endY - 12}
+            textAnchor="end"
+            className="end-value"
+          >
+            {display(series[last].policy[index], unit)}
+          </text>
         )}
         {focus !== null && current && (
           <g>
             <path
               d={"M" + x(focus) + " " + top + "V" + (height - bottom)}
-              stroke="#7e91b9"
-              strokeDasharray="3 4"
+              className="cursor-line"
             />
-            <circle
-              cx={x(focus)}
-              cy={y(current.baseline[index])}
-              r={4.5}
-              stroke="white"
-              strokeWidth="2"
-              fill="#8ca0bc"
-            />
-            <circle
-              cx={x(focus)}
-              cy={y(current.policy[index])}
-              r={6}
-              stroke="white"
-              strokeWidth="2"
-              fill="#275af2"
-            />
+            <circle cx={x(focus)} cy={y(current.baseline[index])} r={4} className="mark-baseline" />
+            <circle cx={x(focus)} cy={y(current.policy[index])} r={5} className="mark-policy" />
           </g>
         )}
       </svg>
@@ -368,7 +288,7 @@ export function LineChart({
           }}
         >
           <strong>
-            {current.year} · {m.label}
+            {current.year}, {m.label}
           </strong>
           <p>
             With policy <b>{display(current.policy[index], unit)}</b>
@@ -383,9 +303,9 @@ export function LineChart({
           )}
           {band && (
             <p>
-              10th–90th{" "}
+              10th to 90th{" "}
               <b>
-                {display(current.low[index], unit)} – {display(current.high[index], unit)}
+                {display(current.low[index], unit)} to {display(current.high[index], unit)}
               </b>
             </p>
           )}
@@ -515,7 +435,7 @@ export function Chart(props: ChartProps) {
       {!table && (
         <div className="legend">
           <span>
-            <i className="key blue" />
+            <i className="key policy" />
             With policy
           </span>
           <span>

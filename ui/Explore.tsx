@@ -1,23 +1,13 @@
 import { History } from "./History";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowRight,
-  BookOpen,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Database,
-  Download,
-  ExternalLink,
-  Play,
-} from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Play } from "lucide-react";
 import { byId, catalog, categories } from "./catalog";
 import type { Policy } from "./catalog";
 import { SearchBox, searchPolicies } from "./Controls";
 import { amount, evidence } from "./evidence";
 import { csv } from "./exports";
 import { pretty } from "./format";
-import { Dialog } from "./primitives";
+import { Dialog, Figure } from "./primitives";
 
 export function Library({ choose }: { choose: (p: Policy) => void }) {
   const [category, pick] = useState("All policies");
@@ -40,20 +30,16 @@ export function Library({ choose }: { choose: (p: Policy) => void }) {
           </button>
         ))}
       </div>
-      <div className="library-grid">
+      <div className="library-grid sheet">
         {list.map((p) => (
           <button type="button" className="card library-card" key={p.id} onClick={() => choose(p)}>
-            <div>
-              <span className="tile">
-                <p.icon size={21} />
-              </span>
-              <span>{p.category}</span>
-            </div>
-            <h3>{p.name}</h3>
+            <h3>
+              <p.icon size={18} aria-hidden="true" />
+              {p.name}
+            </h3>
             <p>{p.description}</p>
-            <span>
-              Simulate policy <ArrowRight size={16} />
-            </span>
+            <span className="category">{p.category}</span>
+            <span className="action">Simulate policy</span>
           </button>
         ))}
       </div>
@@ -180,13 +166,21 @@ export function Explorer({
       </div>
       <div className="browse-head">
         <p className="minor">
-          {pretty(list.length)} observations · {publishers.length} publishers in the collection
+          {pretty(list.length)} observations, {publishers.length} publishers in the collection
         </p>
         <button className="link" onClick={clear}>
           Clear filters
         </button>
       </div>
-      <div className="card data-list">
+      <div className="card sheet data-list">
+        {list.length > 0 && (
+          <div className="data-head" aria-hidden="true">
+            <span>Record</span>
+            <span>Publisher</span>
+            <span>Period</span>
+            <span>Value</span>
+          </div>
+        )}
         {list.slice(page * size, (page + 1) * size).map((d) => (
           <div className="source" key={d.id}>
             <button
@@ -194,14 +188,12 @@ export function Explorer({
               aria-expanded={expanded === d.id}
               onClick={() => expand(expanded === d.id ? "" : d.id)}
             >
-              <Database size={17} />
-              <div>
-                <strong>{d.label}</strong>
-                <small>
-                  {d.publisher} · {d.year}
-                </small>
-              </div>
-              <b>{amount(d)}</b>
+              <strong>{d.label}</strong>
+              <small>{d.publisher}</small>
+              <small className="when">{d.year}</small>
+              <b>
+                <Figure text={amount(d)} />
+              </b>
               <ChevronDown size={17} />
             </button>
             {expanded === d.id && (
@@ -218,7 +210,7 @@ export function Explorer({
                       <button className="btn small" key={p.id} onClick={() => choose(p)}>
                         <Play size={13} />
                         {p.name}
-                        {p.sources.includes(d.id) ? " · model input" : " · related"}
+                        {p.sources.includes(d.id) ? " (model input)" : " (related)"}
                       </button>
                     ))}
                 </div>
@@ -275,7 +267,6 @@ export function Methodology({ close, openData }: { close: () => void; openData: 
     <Dialog title="Methodology" close={close} className="method">
       <div className="dialog-body">
         <div className="notice">
-          <BookOpen size={18} />
           <div>
             CivicLens is a scenario calculator. Its results show what follows from the settings you
             choose. They do not predict the effects of an enacted policy.
@@ -323,7 +314,7 @@ export function Methodology({ close, openData }: { close: () => void; openData: 
           publishers’ sites.
         </p>
         <button className="link" onClick={openData}>
-          Browse source data <ArrowRight size={15} />
+          Browse source data
         </button>
       </div>
     </Dialog>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ArrowRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { policyFor, seek } from "./engine";
 import type { Settings, Output } from "./engine";
 import { display, units, leverValue, pretty } from "./format";
@@ -121,9 +121,9 @@ export function Target({
           <span className="minor">
             {text && !valid
               ? "Enter a nonnegative number in full units."
-              : "Current result · " + display(current, m.unit, "exact")}
+              : "Current result: " + display(current, m.unit, "exact")}
           </span>
-          <button className="btn primary" disabled={!valid}>
+          <button className="btn" disabled={!valid}>
             Find setting
           </button>
         </div>
@@ -154,7 +154,7 @@ export function Target({
                 apply({ ...s, levers: s.levers.map((n, i) => (i === control ? proposed : n)) })
               }
             >
-              Apply setting <ArrowRight size={15} />
+              Apply setting
             </button>
           )}
         </div>

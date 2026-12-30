@@ -256,22 +256,29 @@ try {
     await enabled(contrast);
     const missing = await contrast.evaluate(
       (canvas) => {
-        const fill = (selector, pseudo) =>
-          getComputedStyle(document.querySelector(selector), pseudo).backgroundColor;
-        return [
-          [".segments [aria-pressed=true]"],
-          [".key.blue"],
-          [".key.band"],
-          [".nav nav [aria-current]", "::after"],
-          [".analysis-tabs [aria-pressed=true]", "::after"],
-        ]
-          .filter(([selector, pseudo]) => fill(selector, pseudo) === canvas)
-          .map(([selector]) => selector)
-          .concat(
-            getComputedStyle(document.querySelector(".slider input")).forcedColorAdjust === "none"
-              ? []
-              : "slider track",
-          );
+        const style = (selector) => getComputedStyle(document.querySelector(selector));
+        const hidden = (color) =>
+          color === canvas || color === "none" || /^rgba\(.*, 0\)$/.test(color);
+        const lost = [];
+        for (const [selector, property] of [
+          [".segments [aria-pressed=true]", "backgroundColor"],
+          [".key.band", "backgroundColor"],
+          [".plot text", "fill"],
+          [".plot .end-value", "fill"],
+          [".band-area", "fill"],
+          [".series-policy", "stroke"],
+          [".series-baseline", "stroke"],
+        ])
+          if (hidden(style(selector)[property])) lost.push(selector);
+        // Box shadows mark these, and the browser drops them by default.
+        for (const selector of [
+          ".nav nav [aria-current]",
+          ".analysis-tabs [aria-pressed=true]",
+          ".kpi.plotted",
+        ])
+          if (style(selector).boxShadow === "none") lost.push(selector);
+        if (style(".slider input").forcedColorAdjust !== "none") lost.push("slider");
+        return lost;
       },
       colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)",
     );

@@ -1,16 +1,7 @@
 import { loadEvidence, addRegionalData } from "./evidence";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Bookmark,
-  BookOpen,
-  Check,
-  CircleHelp,
-  Database,
-  LibraryBig,
-  PanelsTopLeft,
-  X,
-} from "lucide-react";
+import { Bookmark, Check, CircleHelp, X } from "lucide-react";
 import mark from "./assets/mark.svg";
 import { Controls, RegionSelect } from "./Controls";
 import { Chart, Kpis } from "./Charts";
@@ -35,19 +26,16 @@ const screens = {
     title: "Policy Impact Simulator",
     description:
       "Explore how AI-driven policies could shape public services, spending, and equity.",
-    icon: PanelsTopLeft,
   },
   library: {
     label: "Policy library",
     title: "Policy Library",
     description: "Choose a policy to explore its assumptions and measure potential trade-offs.",
-    icon: LibraryBig,
   },
   data: {
     label: "Data explorer",
     title: "Data Explorer",
     description: "Browse public records, historical trends, and the figures behind the models.",
-    icon: Database,
   },
 };
 type Screen = keyof typeof screens;
@@ -104,7 +92,7 @@ function App() {
     return () => clearTimeout(id);
   }, [message]);
   useEffect(() => {
-    document.title = "CivicLens — " + details.title;
+    document.title = "CivicLens: " + details.title;
   }, [details]);
   function go(dest: Screen, settings = s, category = 0) {
     setPage(dest);
@@ -164,7 +152,6 @@ function App() {
                   aria-current={page === key ? "page" : undefined}
                   onClick={() => go(key)}
                 >
-                  <item.icon size={17} />
                   {item.label}
                 </button>
               );
@@ -178,7 +165,6 @@ function App() {
               </span>
               {saved.length > 0 && <b>{saved.length}</b>}
             </button>
-            <i />
             <button onClick={() => show("method")} aria-label="Methodology">
               <CircleHelp size={18} />
               <span className="full">Methodology</span>
@@ -187,12 +173,12 @@ function App() {
         </div>
       </header>
       <main>
-        <div className="hero">
-          <div className="scenery" />
-          <div className="shell hero-text">
+        <div className="hero shell">
+          <div className="hero-text">
             <h1>{details.title}</h1>
             <p>{details.description}</p>
           </div>
+          <div className="scenery" aria-hidden="true" />
         </div>
         {page === "simulator" ? (
           <div className="shell workspace">
@@ -240,14 +226,22 @@ function App() {
               {comparison && overlay && (
                 <CompareBar saved={comparison} clear={() => compare(undefined)} />
               )}
-              <Kpis result={result} metrics={p.metrics} select={select} compare={overlay} />
-              <Chart
-                result={result}
-                metrics={p.metrics}
-                index={metric}
-                select={select}
-                compare={overlay}
-              />
+              <div className="sheet projection">
+                <Kpis
+                  result={result}
+                  metrics={p.metrics}
+                  index={metric}
+                  select={select}
+                  compare={overlay}
+                />
+                <Chart
+                  result={result}
+                  metrics={p.metrics}
+                  index={metric}
+                  select={select}
+                  compare={overlay}
+                />
+              </div>
               <Analysis
                 s={s}
                 apply={(next) => {
@@ -274,9 +268,7 @@ function App() {
         <span>
           Illustrative scenarios based on public data. Outcomes depend on your assumptions.
         </span>
-        <button onClick={() => show("method")}>
-          <BookOpen size={15} /> Methodology
-        </button>
+        <button onClick={() => show("method")}>Methodology</button>
       </footer>
       {modal === "saved" && (
         <SavedDialog
@@ -334,6 +326,7 @@ Promise.all([loadEngine(), loadEvidence()])
   .catch((error) => {
     console.error(error);
     const root = document.getElementById("root")!;
+    root.className = "loading";
     root.innerText =
       "The simulation engine could not load. Refresh this page in a browser with WebAssembly enabled.";
   });

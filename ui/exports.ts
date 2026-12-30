@@ -105,7 +105,7 @@ function figure(s: Settings, result: Output, i: number, comparison?: Comparison)
   const grid = ticks
     .map(
       (v) =>
-        `<line x1="105" x2="865" y1="${y(v)}" y2="${y(v)}" stroke="#d9e2f1"/><text text-anchor="end" x="94" y="${y(v) + 4}">${display(v, m.unit, "axis")}</text>`,
+        `<line x1="105" x2="865" y1="${y(v)}" y2="${y(v)}" stroke="#d0d8e3"/><text text-anchor="end" x="94" y="${y(v) + 4}">${display(v, m.unit, "axis")}</text>`,
     )
     .join("");
   const years = series
@@ -116,10 +116,10 @@ function figure(s: Settings, result: Output, i: number, comparison?: Comparison)
     )
     .join("");
   const area = coords("high").concat(coords("low").reverse()).join(" ");
-  return `<figure><figcaption><b>${m.label}</b> &nbsp; <span style="color:#2154dc">With policy</span> &nbsp; · &nbsp; Baseline (dashed) &nbsp; · &nbsp; 10th–90th percentile (shaded) ${second ? ' &nbsp; · &nbsp; <span style="color:#7e3bb8">Comparison</span>' : ""}</figcaption>
- <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 275" width="100%" fill="#3f5371" font-size="14" role="img" aria-label="${m.label} projection. See the yearly data table for full values.">
- ${grid}${years}<polygon points="${area}" fill="#dce9ff" opacity=".8"/>
- ${line(coords("baseline"), "#7e8fae", "7 7")}${second ? line(coords("policy", second), "#9358ce", "10 4") : ""}${line(coords("policy"), "#285cf0")}</svg></figure>`;
+  return `<figure><figcaption><b>${m.label}</b> &nbsp; <span style="color:#1f50c4">With policy</span> &nbsp; · &nbsp; Baseline (dashed) &nbsp; · &nbsp; 10th–90th percentile (shaded) ${second ? ' &nbsp; · &nbsp; <span style="color:#10244c">Comparison</span>' : ""}</figcaption>
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 275" width="100%" fill="#3c4a63" font-size="14" role="img" aria-label="${m.label} projection. See the yearly data table for full values.">
+ ${grid}${years}<polygon points="${area}" fill="#cfe0fb" opacity=".8"/>
+ ${line(coords("baseline"), "#5c6b84", "7 7")}${second ? line(coords("policy", second), "#10244c", "10 4") : ""}${line(coords("policy"), "#1f50c4")}</svg></figure>`;
 }
 
 export function report(s: Settings, result: Output, index: number, compare?: Comparison) {
@@ -128,7 +128,7 @@ export function report(s: Settings, result: Output, index: number, compare?: Com
   const legend = compare ? "<th>" + esc(compare.label) + "</th>" : "";
   const region = hasRegions(s.id) ? " · " + regionName(s.id, s.region) : "";
   const documentText = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CivicLens | ${p.name}</title>
- <style>body{margin:40px auto;padding:0 20px;max-width:940px;color:#172842;font:15px/1.6 system-ui}a,header{color:#2356db}header{border-bottom:2px solid;font-weight:bold}h1{letter-spacing:-1px;margin-bottom:0}h2{margin-top:32px}small{color:#4d6282;overflow-wrap:anywhere}figure{margin:20px 0;break-inside:avoid}figcaption{font-size:13px}figcaption b{margin-right:12px}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{text-align:right;padding:8px;border-bottom:1px solid #d5ddeb;white-space:nowrap}th{background:#f0f5ff;white-space:normal;overflow-wrap:anywhere;max-width:160px}td:first-child,th:first-child{text-align:left}aside{background:#f0f5ff;padding:1em;margin:1em 0}strong{color:#0f346c}@media print{body{font-size:10pt;margin:0;padding:0}table{font-size:8pt}h2,h3{break-after:avoid}section{overflow:visible}tr,li{break-inside:avoid}}</style></head>
+ <style>body{margin:40px auto;padding:0 20px;max-width:940px;color:#10244c;font:15px/1.6 system-ui}a,header{color:#10244c}header{border-bottom:2px solid;font-weight:bold}h1{letter-spacing:-1px;margin-bottom:0}h2{margin-top:32px}small{color:#3c4a63;overflow-wrap:anywhere}figure{margin:20px 0;break-inside:avoid}figcaption{font-size:13px}figcaption b{margin-right:12px}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{text-align:right;padding:8px;border-bottom:1px solid #d0d8e3;white-space:nowrap}th{background:#eef3fa;white-space:normal;overflow-wrap:anywhere;max-width:160px}td:first-child,th:first-child{text-align:left}aside{background:#eef3fa;padding:1em;margin:1em 0}strong{color:#10244c}@media print{body{font-size:10pt;margin:0;padding:0}table{font-size:8pt}h2,h3{break-after:avoid}section{overflow:visible}tr,li{break-inside:avoid}}</style></head>
  <body><header>CivicLens &nbsp; / &nbsp; Policy scenario report</header>
  <h1>${p.name}${region}</h1><small>2025–${end.year} · ${s.years}-year scenario · Conditional simulation</small>
  <p>${p.description}</p><aside>${findings(s, result)}</aside><p>${summary(s, result, index)}</p>

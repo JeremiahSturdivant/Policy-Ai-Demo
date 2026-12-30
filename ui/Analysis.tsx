@@ -1,18 +1,11 @@
 import { Target } from "./Target";
-import {
-  ArrowRight,
-  BookOpen,
-  ExternalLink,
-  Info,
-  Lightbulb,
-  Shuffle,
-  Crosshair,
-} from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { encode, policyFor, participation, regions } from "./engine";
 import type { Output, Settings } from "./engine";
 import type { Comparison } from "./Charts";
 import { difference, display, leverValue, pretty, tiny } from "./format";
+import { Figure } from "./primitives";
 import { amount, references } from "./evidence";
 import type { Datum } from "./evidence";
 
@@ -21,11 +14,13 @@ export function Citation({ d }: { d: Datum }) {
     <div className="citation">
       <div>
         <h4>{d.label}</h4>
-        <strong>{amount(d)}</strong>
+        <strong>
+          <Figure text={amount(d)} />
+        </strong>
       </div>
       <p>{d.note}</p>
       <a href={d.url} target="_blank" rel="noreferrer">
-        {d.publisher} · {d.year}
+        {d.publisher}, {d.year}
         <ExternalLink size={13} />
       </a>
     </div>
@@ -39,7 +34,7 @@ export function regionalNote(s: Settings) {
     pretty(rate, 1) +
     "% participation rate in FY 2022 (90% interval " +
     pretty(low, 1) +
-    "–" +
+    "% to " +
     pretty(high, 1) +
     "%). This estimate sets the starting gap for the FY 2025 caseload."
   );
@@ -167,13 +162,11 @@ export function Analysis({
     max: bounds[1][index],
   }));
   return (
-    <section className="card analysis">
+    <section className="card sheet analysis">
       <div className="analysis-tabs">
         {["Key findings", "Sensitivity", "Model & sources", "Targets"].map((label, i) => {
-          const Icon = [Lightbulb, Shuffle, BookOpen, Crosshair][i];
           return (
             <button key={label} aria-pressed={page === i} onClick={() => setPage(i)}>
-              <Icon size={17} />
               {label}
             </button>
           );
@@ -223,13 +216,12 @@ export function Analysis({
             </table>
           </div>
           <div className="notice">
-            <Info size={16} />
             <div>
               <b>What to consider</b> {p.limit}
             </div>
           </div>
           <button className="link" onClick={method}>
-            How the simulation works <ArrowRight size={14} />
+            How the simulation works
           </button>
         </div>
       )}
@@ -290,7 +282,7 @@ export function Analysis({
             <Citation d={d} key={d.id} />
           ))}
           <button className="link" onClick={openData}>
-            Explore the source data <ArrowRight size={14} />
+            Explore the source data
           </button>
         </div>
       )}

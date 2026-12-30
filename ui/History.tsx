@@ -1,12 +1,5 @@
-import { useId, useRef, useState, useEffect } from "react";
-import {
-  ChartNoAxesCombined,
-  ChevronDown,
-  Download,
-  ExternalLink,
-  Table2,
-  ChartLine,
-} from "lucide-react";
+import { useRef, useState, useEffect } from "react";
+import { ChartNoAxesCombined, ChevronDown, Download, ExternalLink, Table2 } from "lucide-react";
 import { describe, historyRows, regions, stateCodes } from "./engine";
 import { seriesMap } from "./evidence";
 import { display, difference, pretty } from "./format";
@@ -163,12 +156,9 @@ export function History({ topic, region }: { topic: number; region: number }) {
   const points = period ? full.filter((x) => x.time > stop - period) : full;
   const periods = (group.monthly ? [3, 6] : [5, 10, 20]).filter((n) => full.length > n);
   return (
-    <section className="card past">
+    <section className="card sheet past">
       <div className="chart-head">
-        <h2>
-          <ChartLine size={19} />
-          Historical trends
-        </h2>
+        <h2>Historical trends</h2>
         <div className="chart-actions">
           <label className="choice">
             <select
@@ -272,7 +262,6 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
   const [focus, hover] = useState<number>();
   const [width, setWidth] = useState(790);
   const plot = useRef<HTMLDivElement>(null);
-  const gradient = useId();
   useEffect(() => {
     if (!plot.current) return;
     const element = plot.current;
@@ -289,7 +278,6 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
     left + ((points[i].time - start.time) * (width - left - right)) / (end.time - start.time);
   const y = (v: number) => bottom - ((bottom - top) * v) / yMax;
   const coords = points.map((pt, i) => [x(i), y(pt.value)]);
-  const line = "M" + coords.map(([a, b]) => a + "," + b).join(" L");
   const breaks = points.map((p, i) => i > 0 && p.time - points[i - 1].time > 1);
   const observed = coords
     .map(([a, b], i) => (i === 0 || breaks[i] ? "M" : "L") + a + "," + b)
@@ -331,7 +319,7 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
           </div>
           <div>
             <span>
-              Change · {start.label}–{end.label}
+              Change, {start.label} to {end.label}
             </span>
             <b>
               {isIndex
@@ -419,12 +407,6 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
             onBlur={() => hover(undefined)}
           >
             <svg width="100%" height="224" viewBox={"0 0 " + width + " 224"} aria-hidden="true">
-              <defs>
-                <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#487aff" stopOpacity=".2" />
-                  <stop offset="1" stopColor="#487aff" stopOpacity=".015" />
-                </linearGradient>
-              </defs>
               {[0, 0.25, 0.5, 0.75, 1].map((k) => (
                 <g key={k}>
                   <line
@@ -432,18 +414,13 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
                     x2={width - right}
                     y1={y(k * yMax)}
                     y2={y(k * yMax)}
-                    stroke="#dce5f4"
-                    strokeDasharray="4 4"
+                    className={k === 0 ? "axis-line" : "grid-line"}
                   />
                   <text x={left - 10} y={y(k * yMax) + 4} textAnchor="end">
                     {show(k * yMax)}
                   </text>
                 </g>
               ))}
-              <path
-                d={line + " L" + (width - right) + " " + bottom + " L" + left + " " + bottom + "Z"}
-                fill={"url(#" + gradient + ")"}
-              />
               {breaks.map(
                 (gap, i) =>
                   gap && (
@@ -453,30 +430,15 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
                       x2={x(i)}
                       y1={coords[i - 1][1]}
                       y2={coords[i][1]}
-                      stroke="#668ee8"
-                      strokeWidth="2"
-                      strokeDasharray="4 4"
+                      className="series-gap"
                     />
                   ),
               )}
-              <path
-                d={observed}
-                stroke="#285df0"
-                fill="none"
-                strokeWidth="2.5"
-                strokeLinejoin="round"
-              />
+              <path d={observed} className="series-policy" />
               {points.map((pt, i) => (
                 <g key={pt.time}>
                   {points.length <= 16 && (
-                    <circle
-                      cx={x(i)}
-                      cy={y(pt.value)}
-                      r="3"
-                      strokeWidth="2"
-                      stroke="#285df0"
-                      fill="white"
-                    />
+                    <circle cx={x(i)} cy={y(pt.value)} r="3" className="mark-observed" />
                   )}
                   {(i === points.length - 1 || (i % skip === 0 && x(i) < width - 65)) && (
                     <text x={x(i)} y={bottom + 24} textAnchor="middle">
@@ -490,16 +452,13 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
                 x2={x(focus ?? points.length - 1)}
                 y1={y(current.value)}
                 y2={bottom}
-                stroke="#789bf4"
-                strokeDasharray="3 3"
+                className="cursor-line"
               />
               <circle
                 cx={x(focus ?? points.length - 1)}
                 cy={y(current.value)}
-                r="5"
-                fill="#285df0"
-                stroke="white"
-                strokeWidth="2"
+                r="4.5"
+                className="mark-policy"
               />
             </svg>
           </div>
@@ -507,7 +466,7 @@ function Trend({ group, points, table }: { group: Group; points: Point[]; table:
       </div>
       <div className="trend-note">
         <span>
-          {points.length} {period} · {note} {table ? "" : "Select the table to see source values."}
+          {points.length} {period}. {note} {table ? "" : "Select the table to see source values."}
         </span>
         <a href={current.source.url} target="_blank" rel="noreferrer">
           {current.source.publisher}
