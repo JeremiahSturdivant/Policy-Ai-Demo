@@ -8,7 +8,6 @@ import {
   RotateCcw,
   Search,
   Settings2,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import type { Lever, Policy } from "./catalog";
@@ -133,9 +132,7 @@ function PolicyChooser({
               close();
             }}
           >
-            <span className="tile">
-              <p.icon size={19} />
-            </span>
+            <p.icon size={18} />
             <span>
               <strong>{p.name}</strong>
               <small>{p.category}</small>
@@ -232,9 +229,7 @@ export function Controls({
   return (
     <aside className={"card controls" + (open ? " mobile-open" : "")}>
       <div className="panel-head">
-        <h2>
-          <SlidersHorizontal size={20} /> Scenario controls
-        </h2>
+        <h2>Scenario controls</h2>
         <button className="reset" onClick={reset}>
           <RotateCcw size={14} />
           Reset
@@ -301,7 +296,6 @@ export function Controls({
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
-            <Settings2 size={16} />
             Advanced assumptions
             <ChevronDown size={16} />
           </button>
@@ -310,7 +304,7 @@ export function Controls({
               <Slider
                 lever={{
                   label: "Annual growth",
-                  note: "Yearly change in the reference population, caseload or budget. Applied to both paths. Default is 2020–25 population growth in the selected region.",
+                  note: "Yearly change in the reference population, caseload or budget. Applied to both paths. Default is 2020 to 2025 population growth in the selected region.",
                   min: -3,
                   max: 5,
                   step: 0.01,
@@ -334,8 +328,8 @@ export function Controls({
                 update={(midpoint) => set({ ...s, midpoint })}
               />
               <p>
-                Default growth of {pretty(growthFor(s.region), 2)}% follows the 2020–25 population
-                trend. Adjust it to test a different workload path.
+                Default growth of {pretty(growthFor(s.region), 2)}% follows the 2020 to 2025
+                population trend. Adjust it to test a different workload path.
               </p>
               <button
                 className="link"

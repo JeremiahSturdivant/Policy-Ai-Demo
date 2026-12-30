@@ -4,9 +4,9 @@ CivicLens is a browser-based lab for exploring the measurable effects of AI-assi
 
 ## Try it
 
-Open **CivicLens.html** from the release in a modern browser. It contains the application, Rust WebAssembly module, public data, illustration and font. It needs no accounts or API keys. Some managed browsers prohibit local HTML or restrict local storage. In that case, serve the static build over HTTP.
+Open **CivicLens.html** from the release in a modern browser. It contains the application, Rust WebAssembly module, public data, illustration and fonts. It needs no accounts or API keys. Some managed browsers prohibit local HTML or restrict local storage. In that case, serve the static build over HTTP.
 
-1. Choose a model from **Policy library** or the selector in **Scenario controls**. On a phone, choose **Adjust** to reveal the sliders. Select a slider's blue value to type an exact number.
+1. Choose a model from **Policy library** or the selector in **Scenario controls**. On a phone, choose **Adjust** to reveal the sliders. Select a slider's value to type an exact number.
 2. Choose 5, 10 or 20 years. For geographic models, select a location beside **Projected impact**. Changing location restores that area's initial growth assumption. **Advanced assumptions** controls workload growth and years to half rollout.
 3. Select a result card or choose one of four outcomes above the chart. Hover, touch or use the arrow keys to inspect years. The table provides values at higher precision. **Model & sources** explains each calculation, its inputs and limitations.
 4. Try **Targets** with the default U.S. SNAP model. Enter 47000000 people by 2035, select **At least**, and vary AI adoption. With the other defaults unchanged, 71% is the smallest setting on the one-point grid that reaches that level. This demonstrates the model's assumptions and makes no claim about real-world adoption effects.

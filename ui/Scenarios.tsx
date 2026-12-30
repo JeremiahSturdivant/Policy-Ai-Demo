@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { Dialog, useOutside } from "./primitives";
+import { Dialog, Figure, useOutside } from "./primitives";
 import {
   decode,
   policyFor,
@@ -70,7 +70,7 @@ export function SaveDialog({
   const p = policyFor(s);
   const [name, setName] = useState(
     existing?.name ??
-      p.name + " · " + (origin + s.years) + (s.region ? " · " + regions[s.region] : ""),
+      p.name + ", " + (origin + s.years) + (s.region ? ", " + regions[s.region] : ""),
   );
   return (
     <Dialog title={existing ? "Rename scenario" : "Save scenario"} close={close}>
@@ -102,7 +102,10 @@ export function SaveDialog({
             </p>
           ))}
           <p>
-            Time horizon <strong>{s.years} years</strong>
+            Time horizon{" "}
+            <strong>
+              <Figure text={s.years + " years"} />
+            </strong>
           </p>
         </div>
         <p className="minor">
@@ -193,7 +196,7 @@ export function SavedDialog({
                   </div>
                   <small>
                     {p.name}
-                    {hasRegions(p.id) ? " · " + regionName(p.id, sc.region) : ""} · {sc.years} years
+                    {hasRegions(p.id) ? ", " + regionName(p.id, sc.region) : ""}, {sc.years} years
                   </small>
                   <div className="saved-actions">
                     {confirm === item.key ? (
@@ -269,8 +272,8 @@ export function CompareBar({ saved, clear }: { saved: Saved; clear: () => void }
       <div>
         <b>Comparing with {saved.name}</b>
         <p>
-          {p.levers.map((l, i) => l.label + " " + leverValue(l, s.levers[i])).join(" · ")} · Growth{" "}
-          {s.growth}% · Half rollout in {s.midpoint} years
+          {p.levers.map((l, i) => l.label + " " + leverValue(l, s.levers[i])).join(", ")}, growth{" "}
+          {s.growth}%, half rollout in {s.midpoint} years
         </p>
       </div>
       <button className="icon-btn" aria-label="Stop comparing" onClick={clear}>
