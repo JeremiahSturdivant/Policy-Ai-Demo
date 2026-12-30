@@ -1,7 +1,7 @@
 /* Hallmark · shape: app screen · genre: editorial · theme: Almanac (deal 1/3, seed public-policy-simulator-tool-b3d1·482115c2·2026-12-30·r0) · redesign: full
  * nav: the shell, kept as one top bar of text links · footer: one ruled line · signature: the projection sheet, outcome figures as the ledger head of one large chart · states: empty, error, full
- * axes: mid/grotesk-sans/chromatic-magenta · posture: restrained · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: S, a sheet with a chart could be any report; the Capitol engraving is printed on the stock and stands on the masthead rule */
+ * axes: light/grotesk-sans/chromatic-cobalt · posture: committed, a navy header field · palette: the project's own, by request · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: S, a sheet with a chart could be any report; the Capitol engraving is printed in white on the navy header and stands on the masthead rule */
 /* Hallmark · finish-review: subagent · 8 findings · 7 resolved, 1 dismissed as a capture artefact · gap: none */
 /* Hallmark · waive 39b · the tall buttons are whole rows of the policy index, each one a ruled line · a library row is a list entry that opens its model, not a control in a toolbar */
 @import url("./tokens.css");
@@ -322,13 +322,13 @@ svg {
 .hero-text p {
   max-width: 75ch;
 }
-/* The engraving is printed on the stock: greyed, multiplied, standing on the rule below. */
+/* The engraving is printed in white on the navy: inverted, screened, standing on the header's edge. */
 .scenery {
   align-self: stretch;
   min-height: 128px;
   background: url("./assets/capitol.webp") no-repeat right bottom -36px / 600px auto;
-  filter: grayscale(1) brightness(1.02) contrast(1.6);
-  mix-blend-mode: multiply;
+  filter: grayscale(1) brightness(1.02) contrast(1.5) invert(1);
+  mix-blend-mode: screen;
   mask-image: linear-gradient(
     90deg,
     transparent,
@@ -336,12 +336,6 @@ svg {
     var(--color-ink) 85%,
     transparent
   );
-}
-.hero::after {
-  content: "";
-  grid-column: 1 / -1;
-  height: var(--rule-hair);
-  background: var(--color-ink);
 }
 footer.shell {
   display: flex;
@@ -358,6 +352,40 @@ footer.shell button {
   text-decoration: underline;
   text-decoration-color: var(--color-accent);
   text-underline-offset: 0.25em;
+}
+
+/* The header field: bar and masthead are one navy band, edge to edge. */
+.topbar,
+.hero {
+  background: var(--color-field);
+  color: var(--color-field-ink-2);
+}
+.topbar {
+  border-color: var(--color-field-rule);
+}
+.hero {
+  box-shadow: 0 0 0 100vmax var(--color-field);
+  clip-path: inset(0 -100vmax);
+}
+.hero h1,
+.brand,
+.nav nav button,
+.right-nav button {
+  color: var(--color-field-ink);
+}
+.brand img {
+  filter: brightness(0) invert(1);
+}
+.nav nav button[aria-current] {
+  color: var(--color-field-ink);
+  box-shadow: inset 0 -3px 0 var(--color-signal);
+}
+.right-nav b {
+  background: var(--color-signal);
+  color: var(--color-ink);
+}
+.topbar :focus-visible {
+  outline-color: var(--color-signal);
 }
 
 /* Simulator: the rail */
@@ -438,7 +466,7 @@ footer.shell button {
   border-left: var(--rule-hair) solid var(--color-ink);
 }
 .segments button[aria-pressed="true"] {
-  background: var(--color-ink);
+  background: var(--color-field);
   color: var(--color-sheet);
 }
 .slider {
@@ -473,7 +501,7 @@ input.slide-value {
   height: 4px;
   background: linear-gradient(
     90deg,
-    var(--color-ink) var(--progress),
+    var(--color-accent) var(--progress),
     var(--color-rule) var(--progress)
   );
 }
@@ -481,7 +509,7 @@ input.slide-value {
   height: 4px;
   background: linear-gradient(
     90deg,
-    var(--color-ink) var(--progress),
+    var(--color-accent) var(--progress),
     var(--color-rule) var(--progress)
   );
 }
@@ -494,20 +522,20 @@ input.slide-value {
   -webkit-appearance: none;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-accent);
 }
 .slider input::-moz-range-thumb {
   width: 10px;
   height: 20px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-accent);
 }
 .slider input:active::-webkit-slider-thumb {
-  background: var(--color-accent);
+  background: var(--color-accent-2);
 }
 .slider input:active::-moz-range-thumb {
-  background: var(--color-accent);
+  background: var(--color-accent-2);
 }
 .ends {
   display: flex;
@@ -729,7 +757,7 @@ button[aria-expanded="true"] .lucide-chevron-down {
 .key.band {
   height: 12px;
   border: 0;
-  background: var(--color-paper);
+  background: var(--color-band);
   mix-blend-mode: multiply;
 }
 .legend button.off {
@@ -772,7 +800,7 @@ button[aria-expanded="true"] .lucide-chevron-down {
   stroke: var(--color-muted);
 }
 .band-area {
-  fill: var(--color-paper);
+  fill: var(--color-band);
   mix-blend-mode: multiply;
 }
 .series-policy,
@@ -1430,7 +1458,13 @@ dialog::backdrop {
     color: var(--color-ink);
     box-shadow: inset 0 -3px 0 var(--color-muted);
   }
-  .right-nav button:hover,
+  .nav nav button:not([aria-current]):hover {
+    color: var(--color-field-ink);
+    box-shadow: inset 0 -3px 0 var(--color-field-ink-2);
+  }
+  .right-nav button:hover {
+    color: var(--color-signal);
+  }
   .reset:hover,
   .advanced:hover,
   .info:hover {
@@ -1701,6 +1735,12 @@ dialog::backdrop {
   /* All four columns, the change included, fit a phone. */
   .analysis-body :is(th, td):not(:first-child, :last-child) {
     padding-inline: var(--space-3xs);
+  }
+  .analysis-body :is(th, td):first-child {
+    padding-right: var(--space-2xs);
+  }
+  .analysis-body :is(th, td):last-child {
+    padding-left: var(--space-2xs);
   }
   .analysis-body :is(thead th, td) {
     font-size: var(--text-xs);

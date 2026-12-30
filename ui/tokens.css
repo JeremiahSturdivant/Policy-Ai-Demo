@@ -44,19 +44,19 @@
   --z-modal: 400;
   --z-toast: 500;
   --z-tooltip: 600;
-  --color-paper: oklch(84% 0.012 245);
-  --color-paper-2: oklch(81% 0.012 245);
-  --color-paper-3: oklch(77% 0.012 245);
-  --color-ink: oklch(16% 0.02 245);
-  --color-ink-2: oklch(24% 0.018 245);
-  --color-muted: oklch(38% 0.016 245);
-  --color-rule: oklch(73% 0.013 240);
-  --color-rule-2: oklch(32% 0.018 240);
-  --color-accent: oklch(45% 0.18 350);
-  --color-accent-2: oklch(37% 0.16 350);
-  --color-accent-ink: oklch(97% 0.006 245);
-  --color-focus: oklch(46% 0.19 350);
-  --color-sheet: oklch(93.5% 0.008 245);
+  --color-paper: oklch(96% 0.009 250);
+  --color-paper-2: oklch(93% 0.014 250);
+  --color-paper-3: oklch(90% 0.022 252);
+  --color-ink: oklch(22% 0.045 262);
+  --color-ink-2: oklch(34% 0.04 260);
+  --color-muted: oklch(49% 0.035 257);
+  --color-rule: oklch(87% 0.016 252);
+  --color-rule-2: oklch(38% 0.05 260);
+  --color-accent: oklch(48% 0.19 262);
+  --color-accent-2: oklch(40% 0.17 262);
+  --color-accent-ink: oklch(98.5% 0.005 250);
+  --color-focus: oklch(50% 0.2 262);
+  --color-sheet: oklch(99.3% 0.003 250);
   --font-display: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Newsreader Variable", ui-serif, Georgia, serif;
   --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
@@ -68,9 +68,16 @@
   /* CivicLens roles: control height, and the two judgements the methodology defines. */
   --control: 36px;
   --rail: 304px;
-  --color-good: oklch(39% 0.095 155);
-  --color-caution: oklch(43% 0.105 55);
-  --color-scrim: oklch(16% 0.02 245 / 0.5);
+  --color-good: oklch(45% 0.115 158);
+  --color-caution: oklch(49% 0.125 52);
+  /* The navy header field, its text, its gold signal; and the chart's uncertainty band. */
+  --color-field: oklch(27% 0.075 262);
+  --color-field-ink: oklch(96% 0.01 250);
+  --color-field-ink-2: oklch(86% 0.025 252);
+  --color-field-rule: oklch(42% 0.07 262);
+  --color-signal: oklch(82% 0.135 85);
+  --color-band: oklch(90% 0.045 255);
+  --color-scrim: oklch(22% 0.045 262 / 0.5);
   --tracking-display: -0.02em;
   --display-weight: 600;
 }

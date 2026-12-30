@@ -6,15 +6,16 @@ The locked system. Every Hallmark run reads this first and all screens share it.
 
 - Genre: editorial
 - Shape: app screen (simulator, policy library, data explorer)
-- Theme: Almanac
-- Axes: mid/grotesk-sans/chromatic-magenta, posture: restrained
+- Theme: Almanac's type, rules and surfaces, on CivicLens's own palette
+- Axes: light/grotesk-sans/chromatic-cobalt, posture: committed (a navy header field)
 
 ## Tokens
 
 `ui/tokens.css` is the source of truth for colour, type, space, radius and motion. No literal colour or font name goes in `ui/style.css` or a component; chart marks take their colour from classes (`.series-policy`, `.band-area`).
 
-- **Slate stock** (`--color-paper`) is the page. **The sheet** (`--color-sheet`, `.sheet`) is where the model prints: charts, tables, lists, dialogs. Controls sit on the stock.
-- **Magenta** (`--color-accent`) marks the primary action, the current selection, link underlines and the policy series. Nothing else.
+- **Navy** (`--color-field`) is the header band, with the Capitol engraved in white. **Gold** (`--color-signal`) appears only on it: the current page and the saved count.
+- **Pale stock** (`--color-paper`) is the page. **The sheet** (`--color-sheet`, `.sheet`) is where the model prints: charts, tables, lists, dialogs. Controls sit on the stock.
+- **Cobalt** (`--color-accent`) marks the primary action, sliders, the current selection, link underlines and the policy series. Nothing else.
 - **Green and amber** (`--color-good`, `--color-caution`) mean toward and away from a metric's objective, as the methodology defines them, always beside an arrow.
 
 ## Type
@@ -30,8 +31,8 @@ The locked system. Every Hallmark run reads this first and all screens share it.
 
 ## Controls
 
-- Primary: magenta fill, one per screen. Secondary: ink outline. Both 36px, 40px on a phone.
-- Selected segment: ink fill. Selected tab or filter: a 3px magenta rule.
+- Primary: cobalt fill, one per screen. Secondary: ink outline. Both 36px, 40px on a phone.
+- Selected segment: navy fill. Selected tab or filter: a 3px cobalt rule.
 
 ## Motion
 
