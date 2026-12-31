@@ -16,6 +16,8 @@ struct Goal {
 struct Solution {
     min: f64,
     max: f64,
+    min_at: usize,
+    max_at: usize,
     selected: Option<(usize, f64)>,
 }
 
@@ -24,17 +26,25 @@ impl Goal {
         let mut out = Solution {
             min: f64::INFINITY,
             max: f64::NEG_INFINITY,
+            min_at: 0,
+            max_at: 0,
             selected: None,
         };
         let mut distance = f64::INFINITY;
-        let tolerance = 1e-12 * self.threshold.abs().max(1.);
+        let tolerance = 8. * f64::EPSILON * self.threshold.abs();
         for index in 0..=self.steps {
             let mut variant = scenario;
             let x = self.min + index as f64 * self.step;
             variant.levers[self.lever] = x;
             let value = variant.endpoint(years)[self.indicator];
-            out.min = out.min.min(value);
-            out.max = out.max.max(value);
+            if value < out.min {
+                out.min = value;
+                out.min_at = index;
+            }
+            if value > out.max {
+                out.max = value;
+                out.max_at = index;
+            }
             let valid = if self.at_least {
                 value + tolerance >= self.threshold
             } else {
@@ -69,12 +79,14 @@ pub extern "C" fn seek(
     steps: usize,
     threshold: f64,
     at_least: bool,
+    snap_rate: f64,
 ) -> *const f64 {
     let scenario = Scenario {
         id,
         region,
         growth,
         midpoint,
+        snap_rate,
         levers: [a, b, c, d],
     };
     if !scenario.valid(years)
@@ -106,6 +118,7 @@ pub extern "C" fn seek(
             Some((idx, value)) => dest.extend([idx as f64, value]),
             None => dest.extend([-1., 0.]),
         }
+        dest.extend([result.min_at as f64, result.max_at as f64]);
         dest.as_ptr()
     })
 }
@@ -119,6 +132,7 @@ mod tests {
             id: 7,
             region: 0,
             growth: 0.,
+            snap_rate: 0.88,
             midpoint: 4.,
             levers: [0.2, 0.3, 1., 0.],
         };
@@ -141,11 +155,38 @@ mod tests {
         assert!(goal.search(scenario, 4).selected.is_none());
     }
     #[test]
+    fn sensitivity_finds_an_interior_queue_peak() {
+        let s = Scenario {
+            id: 5,
+            region: 0,
+            growth: 0.0061,
+            midpoint: 4.,
+            snap_rate: 0.9,
+            levers: [0.6, 0.3, 0.5, 0.2],
+        };
+        let result = Goal {
+            indicator: 1,
+            lever: 0,
+            min: 0.,
+            step: 0.01,
+            steps: 100,
+            threshold: 1_905_000.,
+            at_least: true,
+        }
+        .search(s, 10);
+        assert_eq!(result.max_at, 56);
+        assert_eq!(result.max.round(), 1_905_342.);
+        assert_eq!(result.min_at, 0);
+        assert_eq!(result.selected.unwrap().0, 56);
+    }
+
+    #[test]
     fn handles_a_binding_ceiling() {
         let scenario = Scenario {
             id: 12,
             region: 0,
             growth: 0.,
+            snap_rate: 0.88,
             midpoint: 2.,
             levers: [0.2, 1., 50000., 0.],
         };

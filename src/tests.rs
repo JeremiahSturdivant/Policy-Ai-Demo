@@ -10,6 +10,7 @@ fn case(id: u32, levers: Metrics) -> Scenario {
         levers,
         region: 0,
         growth: 0.,
+        snap_rate: 0.9,
         midpoint: 4.,
     }
 }
@@ -37,11 +38,11 @@ fn published_cells_and_census_growth() {
 #[test]
 fn benefits_apply_to_take_up_gap_and_support_only() {
     let mut s = case(7, [1., 0.8, 1., 0.5]);
-    for i in 0..52 {
+    for (i, region) in REGIONS.iter().enumerate() {
         s.region = i;
         let rows = s.path(4, true);
-        let [_, _, people, benefits] = REGIONS[i][5];
-        let share = RATES[i][1];
+        let [_, _, people, benefits] = region[5];
+        let share = s.snap_rate;
         near(rows[0][0], people);
         near(rows[0][3], benefits);
         near(rows[4][0], 0.5 * (people + people / share));
@@ -121,15 +122,41 @@ fn scenario_runs_are_repeatable_ordered_and_prefix_stable() {
     }
 }
 #[test]
-fn one_factor_at_a_time_does_not_mutate_settings() {
-    let s = case(7, [0.7, 0.5, 0.6, 0.2]);
-    let ends = s.bounds(10, [[0.; 4], [1.; 4]]);
-    assert_eq!(ends[0][0], s.path(10, false)[10]);
-    assert!(ends[2][0][0] < ends[2][1][0]);
-    assert_eq!(ends[3][0][0], ends[3][1][0]);
-    assert!(ends[3][0][1] < ends[3][1][1]);
-    assert_eq!(s.levers, [0.7, 0.5, 0.6, 0.2]);
+fn historical_caps_do_not_constrain_the_assumed_pool() {
+    let mut s = case(7, [1., 0., 1., 0.]);
+    s.region = 6; // Colorado
+    assert_eq!(RATES[s.region][1], 1.);
+    near(s.endpoint(4)[2], 95.);
+    s.snap_rate = 1.;
+    assert_eq!(s.endpoint(4)[0], s.path(4, false)[4][0]);
+    s.snap_rate = 0.;
+    assert!(!s.valid(4));
 }
+
+#[test]
+fn zero_adoption_has_zero_paired_effect_at_every_growth_rate() {
+    for row in case(7, [0., 0.55, 0.6, 0.35]).forecast(10) {
+        assert_eq!(row.change_low, [0.; 4]);
+        assert_eq!(row.change_high, [0.; 4]);
+    }
+}
+
+#[test]
+fn assistance_is_counted_once_per_recovered_filing() {
+    let mut s = case(8, [1., 0.5, 1., 60.]);
+    s.midpoint = 5.;
+    near(s.endpoint(5)[3], 4_425_000.);
+    s.levers[2] = 0.;
+    near(s.endpoint(5)[3], FAFSA * 0.91 * 0.25);
+}
+
+#[test]
+fn no_instruction_means_no_training() {
+    let s = case(25, [1., 1., 0., 0.]);
+    assert_eq!(s.endpoint(10)[0], 0.);
+    near(s.endpoint(10)[1], 54_000.);
+}
+
 #[test]
 fn added_quality_control_can_offset_drafting_savings() {
     let heavy = case(2, [1., 2., 0.2, 20.]).path(4, true)[4];
@@ -173,9 +200,9 @@ fn audit_and_appeal_only_correct_existing_errors() {
 
 #[test]
 fn target_crosses_at_the_expected_slider_increment() {
-    let mut s = case(7, [0.70, 0.55, 0.60, 0.35]);
+    let mut s = case(7, [0.86, 0.55, 0.60, 0.35]);
     s.growth = 0.0061;
     assert!(s.endpoint(10)[0] < 47_000_000.);
-    s.levers[0] = 0.71;
+    s.levers[0] = 0.87;
     assert!(s.endpoint(10)[0] >= 47_000_000.);
 }

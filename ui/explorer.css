@@ -1,0 +1,76 @@
+.history-scope,
+.source-scope {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  margin-top: var(--space-sm);
+}
+.source-role {
+  display: block;
+  color: var(--color-ink-2);
+  font: 500 var(--text-xs) / 1.5 var(--font-display);
+}
+.library .row-more .btn {
+  height: auto;
+  min-height: var(--control);
+  padding-block: var(--space-xs);
+  text-align: left;
+  white-space: normal;
+}
+.past .chart-head,
+.past .chart-head .chart-actions {
+  flex-wrap: wrap;
+}
+.past .chart-actions .choice select {
+  max-width: 100%;
+}
+.trend-table a span:nth-child(2) {
+  display: none;
+}
+@media (max-width: 56rem) {
+  .past .chart-head .chart-actions {
+    flex: 1 1 100%;
+  }
+  .past .chart-actions .choice:first-child {
+    flex: 1 1 100%;
+  }
+  .past .chart-actions .choice select {
+    field-sizing: fixed;
+  }
+}
+@media (max-width: 40rem) {
+  .library .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .past .chart-actions .choice:not(.period) {
+    flex: 1 1 100%;
+  }
+  .past .chart-actions .period {
+    flex: 1 1 8rem;
+  }
+  .past .past-values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2xs);
+  }
+  .past .past-values > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-2xs) 0;
+  }
+  .past .past-values b {
+    font-size: var(--text-md);
+  }
+  .past .trend-table :is(td, th) {
+    padding-inline: var(--space-2xs);
+    font-size: var(--text-xs);
+  }
+  .past .trend-table thead th {
+    white-space: normal;
+  }
+  .trend-table a span:first-child {
+    display: none;
+  }
+  .trend-table a span:nth-child(2) {
+    display: inline;
+  }
+}

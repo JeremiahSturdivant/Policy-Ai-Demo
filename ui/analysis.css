@@ -1,0 +1,57 @@
+.scenario-context {
+  margin: 0 0 var(--space-md);
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+.scenario-context > p {
+  max-width: none;
+  font-size: var(--text-sm);
+}
+.scenario-context .scenario-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-md);
+  font: 500 var(--text-sm) / 1.45 var(--font-display);
+}
+.scenario-context .fiscal-line {
+  margin-top: var(--space-xs);
+  font-size: var(--text-md);
+  color: var(--color-ink);
+}
+.scenario-context .fiscal-line strong {
+  font: 500 var(--text-md) / 1.45 var(--font-outlier);
+  white-space: nowrap;
+}
+.scenario-context .context-note {
+  margin-top: var(--space-2xs);
+}
+.analysis-body .impact-range {
+  margin-top: var(--space-md);
+  padding-block: var(--space-sm);
+  border-block: var(--rule-hair) solid var(--color-rule);
+}
+.impact-range > b {
+  display: block;
+  font-family: var(--font-display);
+}
+.analysis-body .input-error,
+.slider .input-error {
+  color: var(--color-error);
+  font: 500 var(--text-sm) / 1.4 var(--font-display);
+}
+.slider .input-error {
+  margin-block: var(--space-xs);
+}
+.target-form .choice select {
+  max-width: 100%;
+}
+.target-form > div > span {
+  overflow-wrap: anywhere;
+}
+.analysis .target-result > p {
+  margin-top: var(--space-xs);
+}
+.analysis .target-result {
+  overflow-wrap: anywhere;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleHelp, Info, X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 export function Help({
   text,
@@ -15,18 +15,43 @@ export function Help({
   const [rect, setRect] = useState<DOMRect>();
   const id = useId();
   const ref = useRef<HTMLButtonElement>(null);
-  const open = () => setRect(ref.current?.getBoundingClientRect());
-  const close = () => setRect(undefined);
+  const tip = useRef<HTMLDivElement>(null);
+  const leaveTimer = useRef<number>(undefined);
+  const cancelLeave = () => window.clearTimeout(leaveTimer.current);
+  const open = () => {
+    cancelLeave();
+    setRect(ref.current?.getBoundingClientRect());
+  };
+  const close = () => {
+    cancelLeave();
+    setRect(undefined);
+  };
+  const contains = (target: EventTarget | null) =>
+    target instanceof Node && (ref.current?.contains(target) || tip.current?.contains(target));
+  const leave = (event: MouseEvent) => {
+    // Allow diagonal pointer travel from the small trigger to either edge of the tip.
+    if (!contains(event.relatedTarget) && document.activeElement !== ref.current)
+      leaveTimer.current = window.setTimeout(close, 250);
+  };
   useEffect(() => {
     if (!rect) return;
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
     };
-    window.addEventListener("scroll", close, true);
+    const dismissOutside = (e: Event) => {
+      if (!contains(e.target)) close();
+    };
+    window.addEventListener("pointerdown", dismissOutside, true);
+    window.addEventListener("scroll", dismissOutside, true);
     window.addEventListener("resize", close);
     window.addEventListener("keydown", escape);
     return () => {
-      window.removeEventListener("scroll", close, true);
+      cancelLeave();
+      window.removeEventListener("pointerdown", dismissOutside, true);
+      window.removeEventListener("scroll", dismissOutside, true);
       window.removeEventListener("resize", close);
       window.removeEventListener("keydown", escape);
     };
@@ -39,9 +64,11 @@ export function Help({
         type="button"
         className="info"
         onFocus={open}
-        onBlur={close}
+        onBlur={() => {
+          if (!tip.current?.matches(":hover")) close();
+        }}
         onMouseEnter={open}
-        onMouseLeave={close}
+        onMouseLeave={leave}
         onClick={open}
         aria-label={"About " + label}
         aria-describedby={rect ? id : undefined}
@@ -51,14 +78,17 @@ export function Help({
       {rect &&
         createPortal(
           <div
+            ref={tip}
             role="tooltip"
             id={id}
             className="tip"
+            onMouseEnter={cancelLeave}
+            onMouseLeave={leave}
             style={{
               left: Math.max(10, Math.min(window.innerWidth - 270, rect.x - 110)),
-              ...(rect.top < 155
-                ? { top: rect.bottom + 7 }
-                : { bottom: window.innerHeight - rect.top + 7 }),
+              ...(rect.top < window.innerHeight - rect.bottom
+                ? { top: rect.bottom, maxHeight: window.innerHeight - rect.bottom }
+                : { bottom: window.innerHeight - rect.top, maxHeight: rect.top }),
             }}
           >
             {text}

@@ -36,8 +36,9 @@ pub struct Scenario {
     pub id: u32,
     pub region: usize,
     pub levers: Metrics,
-    pub growth: f64,   // annual change as a fraction
-    pub midpoint: f64, // years to reach half of target adoption
+    pub growth: f64,    // annual change as a fraction
+    pub snap_rate: f64, // assumed starting participation for the whole caseload
+    pub midpoint: f64,  // years to reach half of target adoption
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -46,6 +47,8 @@ pub struct Projection {
     pub policy: Metrics,
     pub low: Metrics,
     pub high: Metrics,
+    pub change_low: Metrics,
+    pub change_high: Metrics,
 }
 
 impl Scenario {
@@ -57,6 +60,7 @@ impl Scenario {
             && (1..=MAX_YEARS).contains(&years)
             && (-0.1..=0.1).contains(&self.growth)
             && (1.0..=10.0).contains(&self.midpoint)
+            && (self.id != 7 || (0.5..=1.0).contains(&self.snap_rate))
             && self.levers.iter().all(|x| x.is_finite() && *x >= 0.)
     }
     fn path(self, years: usize, intervention: bool) -> Vec<Metrics> {
@@ -75,7 +79,14 @@ impl Scenario {
             } else {
                 0.
             };
-            let result = ledger.apply(self.id, self.region, self.levers, workload, ramp);
+            let result = ledger.apply(
+                self.id,
+                self.region,
+                self.levers,
+                workload,
+                ramp,
+                self.snap_rate,
+            );
             workload *= 1. + self.growth;
             result
         })
@@ -86,7 +97,7 @@ impl Scenario {
     pub fn forecast(self, years: usize) -> Vec<Projection> {
         let base = self.path(years, false);
         let target = self.path(years, true);
-        let mut samples: Vec<[Vec<f64>; 4]> = (0..=years)
+        let mut samples: Vec<[Vec<f64>; 8]> = (0..=years)
             .map(|_| std::array::from_fn(|_| Vec::with_capacity(DRAWS)))
             .collect();
         let mut seed: u32 = 0x86d1_ce39;
@@ -103,9 +114,15 @@ impl Scenario {
                 midpoint: self.midpoint * (1. + (uniform() - uniform()) * 0.55),
                 ..self
             };
-            for (year, obs) in scenario.annual(years, true).enumerate() {
-                for (column, v) in samples[year].iter_mut().zip(obs) {
-                    column.push(v);
+            // Compare within each draw, keeping the same growth path for both
+            // ledgers. Subtracting two independent percentiles would change the question.
+            let paired = scenario
+                .annual(years, true)
+                .zip(scenario.annual(years, false));
+            for (columns, (with, without)) in samples.iter_mut().zip(paired) {
+                for m in 0..4 {
+                    columns[m].push(with[m]);
+                    columns[m + 4].push(with[m] - without[m]);
                 }
             }
         }
@@ -118,27 +135,21 @@ impl Scenario {
                     policy: target[year],
                     ..Projection::default()
                 };
-                for (m, col) in cols.iter_mut().enumerate() {
-                    let (_, lo, tail) = col.select_nth_unstable_by(51, f64::total_cmp);
-                    let (_, hi, _) = tail.select_nth_unstable_by(460 - 52, f64::total_cmp);
-                    result.low[m] = *lo;
-                    result.high[m] = *hi;
+                for m in 0..4 {
+                    (result.low[m], result.high[m]) = percentiles(&mut cols[m]);
+                    (result.change_low[m], result.change_high[m]) = percentiles(&mut cols[m + 4]);
                 }
                 result
             })
             .collect()
     }
+}
 
-    /// At the selected horizon, change one lever at a time to both extremes.
-    pub fn bounds(self, years: usize, ends: [Metrics; 2]) -> [[Metrics; 2]; 4] {
-        std::array::from_fn(|lever| {
-            std::array::from_fn(|side| {
-                let mut other = self;
-                other.levers[lever] = ends[side][lever];
-                other.endpoint(years)
-            })
-        })
-    }
+fn percentiles(values: &mut [f64]) -> (f64, f64) {
+    let lo = DRAWS / 10;
+    let (_, lower, tail) = values.select_nth_unstable_by(lo, f64::total_cmp);
+    let (_, upper, _) = tail.select_nth_unstable_by(tail.len() - 1 - lo, f64::total_cmp);
+    (*lower, *upper)
 }
 
 #[no_mangle]
@@ -172,26 +183,19 @@ pub extern "C" fn simulate(
     b: f64,
     c: f64,
     d: f64,
-    min_a: f64,
-    min_b: f64,
-    min_c: f64,
-    min_d: f64,
-    max_a: f64,
-    max_b: f64,
-    max_c: f64,
-    max_d: f64,
+    snap_rate: f64,
 ) -> *const f64 {
     let scenario = Scenario {
         id,
         region,
         growth,
         midpoint,
+        snap_rate,
         levers: [a, b, c, d],
     };
     if !scenario.valid(years) {
         return std::ptr::null();
     }
-    let ends = [[min_a, min_b, min_c, min_d], [max_a, max_b, max_c, max_d]];
     BUFFER.with(|buffer| {
         let mut out = buffer.borrow_mut();
         out.clear();
@@ -200,11 +204,8 @@ pub extern "C" fn simulate(
             out.extend(row.policy);
             out.extend(row.low);
             out.extend(row.high);
-        }
-        for lever in scenario.bounds(years, ends) {
-            for side in lever {
-                out.extend(side);
-            }
+            out.extend(row.change_low);
+            out.extend(row.change_high);
         }
         out.as_ptr()
     })

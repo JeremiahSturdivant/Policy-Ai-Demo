@@ -15,57 +15,26 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Dialog, Figure, useOutside } from "./primitives";
-import {
-  decode,
-  policyFor,
-  regions,
-  regionName,
-  hasRegions,
-  origin,
-  isValid,
-  encode,
-} from "./engine";
-import type { Output, Saved, Settings } from "./engine";
+import { snapRateFor, policyFor, regions, regionName, hasRegions, origin } from "./engine";
+import type { Output, Settings } from "./engine";
+import type { RecordEntry, ScenarioView } from "./scenarioState";
+import { parseView } from "./scenarioState";
 import type { Comparison } from "./Charts";
 import { exportResults, report } from "./exports";
 import { leverValue } from "./format";
 
-const key = "civiclens.scenarios.v1";
-export function loadSaved(): Saved[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(v)
-      ? v.filter(
-          (x) =>
-            x &&
-            isValid(x.settings) &&
-            typeof x.name === "string" &&
-            typeof x.key === "string" &&
-            Number.isFinite(x.created),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-export function storeSaved(value: Saved[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
 export function SaveDialog({
   s,
   save,
   close,
   existing,
+  error,
 }: {
   s: Settings;
   save: (name: string) => void;
   close: () => void;
-  existing?: Saved;
+  existing?: RecordEntry;
+  error: string;
 }) {
   const p = policyFor(s);
   const [name, setName] = useState(
@@ -95,22 +64,45 @@ export function SaveDialog({
           required
         />
         <div className="summary-block">
-          <h4>{p.name}</h4>
-          {p.levers.map((l, i) => (
-            <p key={i}>
-              {l.label} <strong>{leverValue(l, s.levers[i])}</strong>
+          <h3>{p.name}</h3>
+          {hasRegions(s.id) && (
+            <p>
+              Location <strong>{regionName(s.id, s.region)}</strong>
             </p>
-          ))}
+          )}
           <p>
             Time horizon{" "}
             <strong>
               <Figure text={s.years + " years"} />
             </strong>
           </p>
+          <details>
+            <summary>Scenario assumptions</summary>
+            {p.levers.map((l, i) => (
+              <p key={i}>
+                {l.label} <strong>{leverValue(l, s.levers[i])}</strong>
+              </p>
+            ))}
+            {s.id === 7 && (
+              <p>
+                Starting participation <strong>{snapRateFor(s)}%</strong>
+              </p>
+            )}
+            <p>
+              Annual growth <strong>{s.growth}%</strong>
+            </p>
+            <p>
+              Half rollout{" "}
+              <strong>
+                {s.midpoint} {s.midpoint === 1 ? "year" : "years"}
+              </strong>
+            </p>
+          </details>
         </div>
         <p className="minor">
-          Scenarios are stored in this browser. Use a scenario link to share your settings.
+          Scenarios are stored in this browser. Export a report to keep a copy of these results.
         </p>
+        {error && <p role="alert">{error}</p>}
         <div className="form-actions">
           <button type="button" className="btn" onClick={close}>
             Cancel
@@ -133,35 +125,40 @@ export function SavedDialog({
   compare,
   close,
   create,
+  error,
 }: {
-  s: Settings;
-  saved: Saved[];
-  edit: (r: Saved) => void;
-  load: (r: Saved) => void;
-  remove: (r: Saved) => void;
-  compare: (r: Saved) => void;
+  s?: Settings;
+  saved: RecordEntry[];
+  error: string;
+  edit: (r: RecordEntry) => void;
+  load: (r: ScenarioView) => void;
+  remove: (r: RecordEntry) => void;
+  compare: (r: RecordEntry) => void;
   close: () => void;
   create: () => void;
 }) {
   const [confirm, ask] = useState("");
   const [code, paste] = useState("");
-  const imported = decode(code.trim().split("#simulator/").at(-1) ?? "");
-  const openImported = () => {
-    if (imported)
-      load({ name: "Shared scenario", key: "import", settings: imported, created: Date.now() });
-  };
+  const imported = code.trim()
+    ? parseView(code.trim().replace(/^[^#]*#simulator\//, ""))
+    : undefined;
   return (
     <Dialog title="Saved scenarios" close={close}>
       <div className="dialog-body">
+        {error && <p role="alert">{error}</p>}
         {!saved.length ? (
           <div className="blank">
             <FolderOpen size={38} />
             <h3>No saved scenarios yet</h3>
-            <p>Save your current settings, then change a slider to compare two approaches.</p>
-            <button className="btn primary" onClick={create}>
-              <Plus size={17} />
-              Save current scenario
-            </button>
+            {s && (
+              <>
+                <p>Save your current settings, then change a slider to compare two approaches.</p>
+                <button className="btn primary" onClick={create}>
+                  <Plus size={17} />
+                  Save current scenario
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -172,11 +169,11 @@ export function SavedDialog({
             {saved.map((item) => {
               const sc = item.settings,
                 p = policyFor(sc);
-              const eligible = sc.id === s.id && sc.region === s.region;
+              const eligible = s && sc.id === s.id && sc.region === s.region;
               return (
                 <div key={item.key} className="saved-item">
                   <div>
-                    <h4>{item.name}</h4>
+                    <h3>{item.name}</h3>
                     <button
                       aria-label={"Rename " + item.name}
                       title="Rename"
@@ -197,6 +194,7 @@ export function SavedDialog({
                   <small>
                     {p.name}
                     {hasRegions(p.id) ? ", " + regionName(p.id, sc.region) : ""}, {sc.years} years
+                    {item.legacy && " · Older model"}
                   </small>
                   <div className="saved-actions">
                     {confirm === item.key ? (
@@ -217,7 +215,12 @@ export function SavedDialog({
                       </>
                     ) : (
                       <>
-                        <button className="btn small" onClick={() => load(item)}>
+                        <button
+                          className="btn small"
+                          onClick={() =>
+                            load({ settings: sc, metric: item.metric ?? 0, legacy: item.legacy })
+                          }
+                        >
                           Open
                         </button>
                         {eligible && (
@@ -239,24 +242,26 @@ export function SavedDialog({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              openImported();
+              if (imported?.view) load(imported.view);
             }}
           >
             <input
               className="text-field"
               aria-label="Scenario link or code"
+              aria-invalid={!!imported?.error}
+              aria-describedby={imported?.error ? "paste-error" : undefined}
               value={code}
               placeholder="Paste a link or code"
               onChange={(e) => paste(e.target.value)}
               maxLength={4096}
             />
-            <button className="btn" disabled={!imported}>
+            <button className="btn" disabled={!imported?.view}>
               Open scenario
             </button>
           </form>
-          {code && !imported && (
-            <p role="status">
-              Check the link or code. Some settings are outside the model’s limits.
+          {imported?.error && (
+            <p role="status" id="paste-error">
+              {imported.error}
             </p>
           )}
         </details>
@@ -264,16 +269,32 @@ export function SavedDialog({
     </Dialog>
   );
 }
-export function CompareBar({ saved, clear }: { saved: Saved; clear: () => void }) {
+export function CompareBar({
+  saved,
+  years,
+  clear,
+}: {
+  saved: RecordEntry;
+  years: number;
+  clear: () => void;
+}) {
   const s = saved.settings,
     p = policyFor(s);
   return (
     <div className="comparing">
       <div>
         <b>Comparing with {saved.name}</b>
+        {s.years !== years && (
+          <p>
+            <strong>
+              Saved for {origin + s.years}, evaluated for {origin + years}.
+            </strong>
+          </p>
+        )}
         <p>
           {p.levers.map((l, i) => l.label + " " + leverValue(l, s.levers[i])).join(", ")}, growth{" "}
-          {s.growth}%, half rollout in {s.midpoint} years
+          {s.growth}%, half rollout in {s.midpoint} {s.midpoint === 1 ? "year" : "years"}
+          {s.id === 7 && ", starting participation " + snapRateFor(s) + "%"}
         </p>
       </div>
       <button className="icon-btn" aria-label="Stop comparing" onClick={clear}>
@@ -287,12 +308,14 @@ export function ExportMenu({
   s,
   result,
   index,
+  code,
   compare,
   notify,
 }: {
   s: Settings;
   result: Output;
   index: number;
+  code: string;
   compare?: Comparison;
   notify: (msg: string) => void;
 }) {
@@ -303,7 +326,6 @@ export function ExportMenu({
   const standalone = location.protocol === "file:";
   const copy = async () => {
     toggle(false);
-    const code = encode(s);
     const url = location.href.split("#")[0] + "#simulator/" + code;
     const text = standalone ? code : url;
     try {
@@ -340,7 +362,7 @@ export function ExportMenu({
           </button>
           <button
             onClick={() => {
-              exportResults(s, result, compare);
+              exportResults(s, result, index, compare);
               toggle(false);
             }}
           >
@@ -350,13 +372,17 @@ export function ExportMenu({
           <button onClick={copy}>
             {copied ? <Check size={17} /> : <Copy size={17} />}Copy scenario{" "}
             {standalone ? "code" : "link"}
+            {compare && <small>Both</small>}
           </button>
         </div>
       )}
       {link && (
         <Dialog close={() => setLink("")} title={standalone ? "Scenario code" : "Scenario link"}>
           <div className="dialog-body">
-            <label htmlFor="share-link">Copy these settings to share your scenario.</label>
+            <label htmlFor="share-link">
+              Copy the {standalone ? "code" : "link"} to share{" "}
+              {compare ? "both scenarios" : "your scenario"} and the selected outcome.
+            </label>
             <input
               id="share-link"
               className="text-field"

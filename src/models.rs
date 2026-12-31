@@ -1,7 +1,7 @@
 //! Each function is a resource ledger, not a learned causal model.
 //! A..D use fractions for percentages and natural units for other sliders.
 //! Source identifiers and complete slider definitions live in ui/catalog.ts.
-use crate::{Metrics, RATES, REGIONS};
+use crate::{Metrics, REGIONS};
 
 use crate::anchors::*;
 
@@ -29,6 +29,7 @@ impl Ledger {
         [a, b, c, d]: Metrics,
         n: f64,
         r: f64,
+        snap_rate: f64,
     ) -> Metrics {
         let cases = USE_CASES * n;
         let population = REGIONS[state][5][0] * n;
@@ -69,8 +70,8 @@ impl Ledger {
                 ]
             }
             5 => {
-                // A stock/flow approximation. Treat net throughput as available
-                // to retire the existing backlog after meeting current requests.
+                // A hypothetical work queue seeded at the overdue count.
+                // There are no request ages to estimate a statutory backlog.
                 let capacity = FOIA_OUT * n * (1. + assisted * (b - c * d));
                 let available = self.waiting + FOIA_IN * n;
                 let done = if self.first {
@@ -102,8 +103,9 @@ impl Ledger {
             }
             7 => {
                 let [_, _, people, benefits] = REGIONS[state][5];
-                let participation = RATES[state][1];
-                let eligible = people * n / participation;
+                // Model participation for the entire caseload. The historical USDA
+                // rate covers a different population and is context only.
+                let eligible = people * n / snap_rate;
                 // Outreach closes a chosen share of the unserved pool. Savings
                 // apply only to the automatable half of the support budget.
                 let reached = people * n + (eligible - people * n) * assisted * c;
@@ -112,7 +114,7 @@ impl Ledger {
                 [
                     reached,
                     other * (1. - savings),
-                    100. * reached / eligible,
+                    100. * (snap_rate + (1. - snap_rate) * assisted * c),
                     benefits * reached / people,
                 ]
             }
@@ -121,13 +123,16 @@ impl Ledger {
                 // first-time filers, applied only to the specified cohort.
                 let pool = FAFSA * n * a;
                 let stalled = pool * FAFSA_DROP / 100.;
-                let recovered = stalled * b * c * r;
-                let helped = FAFSA * n - stalled + recovered;
+                let coverage = b * r;
+                let recovered = stalled * coverage * c;
+                let unaffected = FAFSA * n - stalled;
+                // Recovered filers have already been selected for assistance.
+                let assisted_forms = unaffected * coverage + recovered;
                 [
-                    helped,
+                    unaffected + recovered,
                     stalled - recovered,
                     recovered,
-                    (helped * b * r * d) / 60.,
+                    assisted_forms * d / 60.,
                 ]
             }
             9 => {
@@ -254,7 +259,8 @@ impl Ledger {
                 let teens = 100_000. * n;
                 let users = teens * TEENS / 100.;
                 let supported = users * assisted;
-                let trained = supported * b;
+                // Zero hours means no instruction. Offering a place can still cost money.
+                let trained = if d > 0. { supported * b } else { 0. };
                 [trained, users - trained, supported * c, supported * d]
             }
             26 => {
