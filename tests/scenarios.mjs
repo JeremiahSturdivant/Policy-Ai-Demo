@@ -143,6 +143,43 @@ async function checkNavigation(p, url) {
   assert.match(p.url(), /,90\?v=2&metric=0$/);
 }
 
+async function checkSliderHistory(browser, url) {
+  const p = await browser.newPage();
+  try {
+    // Safari allows 100 history calls in ten seconds, then throws.
+    await p.addInitScript(() => {
+      const calls = [];
+      for (const name of ["pushState", "replaceState"]) {
+        const original = history[name];
+        history[name] = (...args) => {
+          const now = performance.now();
+          while (calls.length && now - calls[0] >= 10_000) calls.shift();
+          if (calls.length >= 100) throw new DOMException("Too many calls", "SecurityError");
+          calls.push(now);
+          return original.apply(history, args);
+        };
+      }
+    });
+    await p.goto(url);
+    const slider = p.getByRole("slider", { name: "AI adoption" });
+    await slider.press("Home");
+    for (const key of ["ArrowRight", "ArrowLeft", "ArrowRight"])
+      for (let i = 0; i < 60; i++) await slider.press(key);
+    assert.equal(await slider.inputValue(), "60");
+    await click(p, "5 years");
+    await p.waitForFunction(() => location.hash.startsWith("#simulator/7,5,0,0.61,4,60,"));
+    // A view change must keep the last slider value in the entry it leaves.
+    await slider.press("ArrowRight");
+    await slider.press("ArrowRight");
+    await click(p, "Policy library");
+    await p.goBack();
+    await slider.waitFor();
+    assert.equal(await slider.inputValue(), "62");
+  } finally {
+    await p.close();
+  }
+}
+
 async function checkStartup(browser, url) {
   const plain = await browser.newPage({ javaScriptEnabled: false });
   const missing = await browser.newPage();
@@ -207,6 +244,7 @@ export async function testScenarios(browser, url) {
     await Promise.all([a.goto(url), b.goto(url)]);
     await checkStorage(a, b);
     await checkNavigation(a, url);
+    await checkSliderHistory(browser, url);
     await checkStartup(browser, url);
     await checkPortable(browser);
     console.log(
