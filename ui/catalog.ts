@@ -52,6 +52,11 @@ export type Policy = {
   icon: LucideIcon;
   category: (typeof categories)[number];
   description: string;
+  scope: string;
+  baseline: string;
+  // Allowed control indices per outcome, in order of preference. Keep exposure
+  // and measurement assumptions fixed when solving for a change in outcomes.
+  targets: [number[], number[], number[], number[]];
   levers: Lever[];
   metrics: Metric[];
   calculation: string;
@@ -85,6 +90,14 @@ const spending = ["police-direct-2024"];
 export const catalog: Policy[] = [
   {
     id: 7,
+    scope: "SNAP participants",
+    baseline: "the current application process",
+    targets: [
+      [0, 2],
+      [0, 1, 3],
+      [0, 2],
+      [0, 2],
+    ],
     name: "SNAP automation",
     icon: HandCoins,
     category: service,
@@ -139,13 +152,16 @@ export const catalog: Policy[] = [
       ),
     ],
     calculation:
-      "Divide monthly FY 2025 enrollment by the FY 2022 participation rate to estimate the eligible pool. At full rollout, adoption × outreach closes a share of the gap. Allocate national non-benefit costs by caseload. Assume half of that budget can change and full human review restores 20% of that portion on assisted cases.",
+      "Divide FY 2025 monthly enrollment by assumed starting participation for the same caseload. All areas start with an illustrative 90% unless you change it in Advanced assumptions. At full rollout, adoption × outreach closes a share of the gap. Allocate national non-benefit costs by caseload. Assume half of that budget can change and full human review restores 20% of that portion on assisted cases.",
     limit:
-      "Eligible populations change. A state estimated at 100% participation has no modeled gap to close. Automation can also exclude people who need language, disability or in-person assistance. Review costs are modeled, but accuracy gains are unknown.",
-    sources: ["snap-cases", "snap-other", "snap-rate", "snap-benefits"],
+      "The FY 2022 federal study covers a different population. Its capped rates cannot establish that every eligible person was served. Automation can also exclude people who need language, disability or in-person assistance. Review costs are modeled, but accuracy gains are unknown.",
+    sources: ["snap-cases", "snap-other", "snap-benefits"],
   },
   {
     id: 1,
+    scope: "U.S. federal budget",
+    baseline: "no additional negotiated cut",
+    targets: [[0, 3], [0], [0, 3], [2]],
     name: "Budget negotiations",
     icon: Landmark,
     category: law,
@@ -202,6 +218,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 2,
+    scope: "U.S. Congress",
+    baseline: "manual drafting",
+    targets: [[0, 3], [0], [0, 3], [0]],
     name: "Legislative drafting",
     icon: Files,
     category: law,
@@ -237,6 +256,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 3,
+    scope: "U.S. Congress",
+    baseline: "no added bill testing",
+    targets: [[0], [0, 1], [3, 0, 1], [3]],
     name: "Bill simulation",
     icon: FlaskConical,
     category: law,
@@ -274,6 +296,14 @@ export const catalog: Policy[] = [
   },
   {
     id: 4,
+    scope: "SNAP participants",
+    baseline: "rule change without pre-launch checks",
+    targets: [
+      [2, 3],
+      [2, 3],
+      [2, 3],
+      [2, 3],
+    ],
     name: "Unintended benefit loss",
     icon: GitBranch,
     category: law,
@@ -329,11 +359,19 @@ export const catalog: Policy[] = [
   },
   {
     id: 5,
+    scope: "U.S. federal FOIA workload",
+    baseline: "unchanged processing productivity",
+    targets: [
+      [0, 2],
+      [0, 2],
+      [0, 2],
+      [0, 2],
+    ],
     name: "Backlog forecasting",
     icon: Timer,
     category: service,
     description:
-      "Track how federal public records requests build up when AI processing capacity and review time change.",
+      "Explore a hypothetical work queue using federal public records requests, processing capacity and review time.",
     levers: [
       slider("AI adoption", 60, "Fraction of requests handled with AI assistance."),
       slider(
@@ -352,17 +390,17 @@ export const catalog: Policy[] = [
     ],
     metrics: [
       metric(
-        "Pending backlog",
+        "Modeled queue",
         "count",
         down,
-        "Estimated stock of backlogged federal FOIA requests at year-end.",
+        "Requests left in this hypothetical queue at year-end. DOJ counts only overdue requests in its official backlog.",
       ),
       metric("Requests closed", "count", up, "Annual processing, capped at available requests."),
       metric(
         "Clearance time",
         "days",
         down,
-        "Days to clear the backlog at annual capacity if new arrivals stopped.",
+        "Days to clear this queue at annual capacity if new arrivals stopped.",
       ),
       metric(
         "Cost per closure",
@@ -372,9 +410,9 @@ export const catalog: Policy[] = [
       ),
     ],
     calculation:
-      "Begin with DOJ’s FY 2025 Freedom of Information Act backlog. Each year add new requests, then subtract processing capacity, adjusted by adoption × (gain − review coverage × overhead). Capacity and demand grow together before the intervention.",
+      "Seed the queue with 339,671 requests, using DOJ’s FY 2025 overdue count as a scale assumption. Each year add new requests, then subtract processing capacity, adjusted by adoption × (gain − review coverage × overhead). Capacity and demand grow together before the intervention.",
     limit:
-      "The backlog is treated as a single queue. Statutory deadlines, complex cases and requests still within their response window are not modeled separately. Clearance time differs from an individual’s wait.",
+      "The simulation has no request ages or deadlines. This queue cannot estimate the official overdue backlog. Clearance time differs from an individual’s wait.",
     sources: [
       "foia-backlog-2025",
       "foia-received-2025",
@@ -384,6 +422,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 6,
+    scope: "U.S. federal FOIA workload",
+    baseline: "all repeat checks retained",
+    targets: [[1], [1], [1], [1]],
     name: "Redundant procedures",
     icon: CopyCheck,
     category: service,
@@ -425,6 +466,14 @@ export const catalog: Policy[] = [
   },
   {
     id: 8,
+    scope: "U.S. FAFSA filings",
+    baseline: "disruption without additional guidance",
+    targets: [
+      [1, 2],
+      [1, 2],
+      [1, 2],
+      [1, 3],
+    ],
     name: "FAFSA simplification",
     icon: GraduationCap,
     category: service,
@@ -472,13 +521,16 @@ export const catalog: Policy[] = [
       metric("Support hours", "hours", flat, "Staff support for assisted submissions."),
     ],
     calculation:
-      "Use 17.7 million filings as the size of a new cycle. Apply GAO’s historical 9% decline to the assumed first-time population. Assistance and completion recovery restore part of that gap.",
+      "Use 17.7 million filings as the size of a new cycle. Apply GAO’s historical 9% decline to the assumed first-time population. Assistance and completion recovery restore part of that gap. Staff time covers supported unaffected submissions and every restored filing once.",
     limit:
       "The historical disruption affected groups unevenly. Submitting an application does not guarantee an aid award. The scenario does not attribute that disruption to AI.",
     sources: ["fafsa-2425", "gao-fafsa-drop"],
   },
   {
     id: 9,
+    scope: "U.S. federal budget",
+    baseline: "no added spending review",
+    targets: [[0], [0], [3, 0], [2]],
     name: "Spending oversight",
     icon: ScanSearch,
     category: service,
@@ -523,6 +575,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 10,
+    scope: "Resident population",
+    baseline: "no added free service",
+    targets: [[0], [0, 2], [3, 0], [3]],
     name: "Free policy analysis",
     icon: MessageCircleMore,
     category: service,
@@ -572,6 +627,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 11,
+    scope: "U.S. state and local police budgets",
+    baseline: "unchanged capital spending",
+    targets: [[0, 2], [3, 2, 0], [3], [0]],
     name: "Police demilitarization",
     icon: Scale,
     category: safety,
@@ -619,6 +677,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 12,
+    scope: "Incoming 911 calls",
+    baseline: "no new civilian pathway",
+    targets: [[1, 2], [1, 2], [3], [2]],
     name: "Civilian crisis response",
     icon: Headset,
     category: safety,
@@ -639,7 +700,7 @@ export const catalog: Policy[] = [
       slider(
         "Daily team capacity",
         25000,
-        "Combined daily capacity for the selected area. Enter a smaller number for local teams.",
+        "Combined daily capacity. Changing location resets it in proportion to the share of reported 911 calls. Replace this illustration with your local capacity.",
         100000,
         "",
         1,
@@ -674,6 +735,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 13,
+    scope: "New York City CCRB complaints",
+    baseline: "no added review team",
+    targets: [[2, 0], [2, 0], [3, 2, 0], [2]],
     name: "Independent oversight",
     icon: ClipboardCheck,
     category: safety,
@@ -723,6 +787,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 14,
+    scope: "U.S. state and local police budgets",
+    baseline: "unchanged allocation",
+    targets: [[0], [1, 0], [2, 1, 0], [0, 1, 2]],
     name: "Police fund redistribution",
     icon: HeartHandshake,
     category: safety,
@@ -757,6 +824,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 15,
+    scope: "In-state 988 answers",
+    baseline: "no added follow-up",
+    targets: [[1], [1, 2], [1, 3], [1]],
     name: "Preventive investment",
     icon: Sprout,
     category: safety,
@@ -799,6 +869,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 16,
+    scope: "Equal-sized historical benchmark groups",
+    baseline: "original benchmark error rates",
+    targets: [[1, 2, 3], [1, 2, 3], [1, 2, 3], [1]],
     name: "Algorithmic bias audits",
     icon: Equal,
     category: rights,
@@ -854,6 +927,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 17,
+    scope: "GAO sample of 11 federal agencies",
+    baseline: "no new disclosure channel",
+    targets: [[0], [1, 0], [3, 1, 0], [3]],
     name: "Public accountability",
     icon: Vote,
     category: gov,
@@ -879,6 +955,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 18,
+    scope: "GAO sample of 11 federal agencies",
+    baseline: "no added audit authority",
+    targets: [[0, 1], [0, 1], [0, 1], [0]],
     name: "Public AI authority",
     icon: Building2,
     category: gov,
@@ -922,6 +1001,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 19,
+    scope: "GAO sample of 11 federal agencies",
+    baseline: "original shared services",
+    targets: [[1], [1], [1, 2], [1, 2]],
     name: "Branch separation",
     icon: Network,
     category: gov,
@@ -980,6 +1062,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 20,
+    scope: "GAO generative AI portfolio",
+    baseline: "all deployments licensed",
+    targets: [[0], [0], [0], [0]],
     name: "Public vs. private AI",
     icon: Server,
     category: gov,
@@ -1045,6 +1130,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 23,
+    scope: "U.S. residents with police contact",
+    baseline: "existing retention and use",
+    targets: [[1], [1], [3, 1], [3]],
     name: "Surveillance limits",
     icon: EyeOff,
     category: rights,
@@ -1092,6 +1180,9 @@ export const catalog: Policy[] = [
   },
   {
     id: 24,
+    scope: "Worldwide CyberTipline reports",
+    baseline: "all reports reviewed manually",
+    targets: [[0, 2], [0], [0, 2], [2, 0]],
     name: "Online safety review",
     icon: ShieldCheck,
     category: rights,
@@ -1138,6 +1229,14 @@ export const catalog: Policy[] = [
   },
   {
     id: 25,
+    scope: "Illustrative cohort of 100,000 teens",
+    baseline: "no added training",
+    targets: [
+      [0, 1],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ],
     name: "AI in education",
     icon: BookOpen,
     category: service,
@@ -1160,13 +1259,16 @@ export const catalog: Policy[] = [
       metric("Student hours", "hours", flat, "Total instruction hours offered across students."),
     ],
     calculation:
-      "Apply Pew’s 2025 survey estimate that 54% of U.S. teens have used chatbots for schoolwork to an initial cohort of 100,000 teens. Multiply by program access, completion and per-student resources.",
+      "Apply Pew’s 2025 survey estimate that 54% of U.S. teens have used chatbots for schoolwork to an initial cohort of 100,000 teens. Multiply by access and completion. Zero hours gives zero completions. Costs apply to all offered places even if instruction is canceled.",
     limit:
       "The survey measures self-reported use. Guidance completion is not a learning outcome, and these cohort results cannot be applied to younger children without separate evidence.",
     sources: ["teens-school-2025"],
   },
   {
     id: 26,
+    scope: "U.S. workers",
+    baseline: "no added productivity dividend",
+    targets: [[2], [3, 2], [3, 2], [2]],
     name: "Automation dividends",
     icon: Coins,
     category: rights,

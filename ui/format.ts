@@ -74,7 +74,10 @@ export function display(
           : 0;
   if (precision === "axis") digits = 4;
   if (a > 0 && a < 1) digits = Math.max(digits, 2);
-  if (precision === "exact" && ["hours", "count", "people"].includes(unit)) digits = 0;
+  if (precision === "exact") {
+    if (["hours", "count", "people"].includes(unit)) digits = 0;
+    else if (unit === "pct" || unit === "days" || unit === "staff") digits = 2;
+  }
   return prefix + pretty(number, digits) + abbr + suffix[unit];
 }
 export const tiny = (x: number) => Math.abs(x) < 1e-7;
@@ -104,4 +107,21 @@ export function difference(value: number, ref: number, unit: Unit, exact = false
     (delta > 1e-7 ? "+" : "") +
     display(delta, unit === "pct" ? "pp" : unit, exact ? "exact" : "compact")
   );
+}
+
+// A rounded maximum must never look like an attainable threshold when the
+// unrounded value falls short. Increase precision only near a cut-off.
+export function targetValue(value: number, unit: Unit, threshold?: number) {
+  let precision = unit === "pct" || unit === "pp" ? 4 : 2;
+  if (value === threshold) precision = 6;
+  else if (
+    threshold !== undefined &&
+    Number(value.toFixed(precision)) === Number(threshold.toFixed(precision))
+  ) {
+    precision = Math.min(
+      15,
+      Math.max(precision, 1 - Math.floor(Math.log10(Math.abs(value - threshold)))),
+    );
+  }
+  return (unit === "usd" ? "$" : "") + pretty(value, precision) + suffix[unit];
 }

@@ -4,10 +4,12 @@ import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Play } 
 import { byId, catalog, categories } from "./catalog";
 import type { Policy } from "./catalog";
 import { SearchBox, searchPolicies } from "./Controls";
-import { amount, evidence } from "./evidence";
+import { amount, evidence, sourceRole } from "./evidence";
+import { hasRegions, regionName, regionSupported } from "./engine";
 import { csv } from "./exports";
 import { pretty } from "./format";
 import { Dialog, Figure } from "./primitives";
+import "./explorer.css";
 
 export function Library({ choose }: { choose: (p: Policy) => void }) {
   const [category, pick] = useState("All policies");
@@ -66,21 +68,40 @@ export function Explorer({
   initial,
   region,
 }: {
-  choose: (p: Policy) => void;
+  choose: (p: Policy, region?: number) => void;
   initial: number;
   region: number;
 }) {
   const [term, setTerm] = useState("");
   const [topic, setTopic] = useState(initial);
+  const [area, setArea] = useState(region);
+  const model = byId.get(topic);
+  const location = model && regionSupported(model.id, area) ? area : 0;
   const publishers = useMemo(() => [...new Set(evidence.map((d) => d.publisher))].sort(), []);
   const [publisher, setPublisher] = useState("");
   const [page, setPage] = useState(0);
   const [expanded, expand] = useState("");
+  const records = useMemo(() => {
+    if (!model) return evidence;
+    const inputs = [],
+      growth = [],
+      others = [],
+      context = [];
+    for (const d of evidence) {
+      const role = sourceRole(model, d);
+      if (!role) continue;
+      const local = (d.region ?? 0) === location || d.id === "snap-other";
+      if (role === "Context") context.push(d);
+      else if (!local) others.push(d);
+      else if (role === "Default growth") growth.push(d);
+      else inputs.push(d);
+    }
+    return [...inputs, ...growth, ...others, ...context];
+  }, [model, location]);
   const list = useMemo(() => {
     const words = term.trim().toLowerCase().split(/\s+/);
-    return evidence.filter(
+    return records.filter(
       (d) =>
-        (!topic || d.topics.includes(topic) || byId.get(topic)?.sources.includes(d.id)) &&
         (!publisher || d.publisher === publisher) &&
         words.every((w) =>
           [d.label, d.year, d.title, d.note, d.publisher, d.unit]
@@ -89,11 +110,11 @@ export function Explorer({
             .includes(w),
         ),
     );
-  }, [topic, publisher, term]);
+  }, [records, publisher, term]);
   useEffect(() => {
     setPage(0);
     expand("");
-  }, [topic, publisher, term]);
+  }, [records, publisher, term]);
   const size = 15;
   const navigate = (target: number) => {
     setPage(target);
@@ -125,7 +146,7 @@ export function Explorer({
   };
   return (
     <section className="shell library">
-      <History topic={initial} region={region} />
+      <History key={topic} topic={topic} area={area} setArea={setArea} />
       <div className="browse-head">
         <h2>Source data</h2>
         <button className="btn" onClick={download} disabled={!list.length}>
@@ -164,9 +185,17 @@ export function Explorer({
           <ChevronDown size={16} />
         </label>
       </div>
+      {model && (
+        <p className="minor source-scope">
+          {model.name}
+          {hasRegions(topic) && " · " + regionName(topic, location)}. Matching model inputs appear
+          first, followed by growth data, other locations and context.
+        </p>
+      )}
       <div className="browse-head">
-        <p className="minor">
-          {pretty(list.length)} observations, {publishers.length} publishers in the collection
+        <p className="minor" role="status">
+          {pretty(list.length)} {list.length === 1 ? "observation" : "observations"},{" "}
+          {publishers.length} publishers in the collection
         </p>
         <button className="link" onClick={clear}>
           Clear filters
@@ -188,7 +217,10 @@ export function Explorer({
               aria-expanded={expanded === d.id}
               onClick={() => expand(expanded === d.id ? "" : d.id)}
             >
-              <strong>{d.label}</strong>
+              <strong>
+                {d.label}
+                {model && <span className="source-role">{sourceRole(model, d)}</span>}
+              </strong>
               <small>{d.publisher}</small>
               <small className="when">{d.year}</small>
               <b>
@@ -204,15 +236,25 @@ export function Explorer({
                   <ExternalLink size={14} />
                 </a>
                 <div>
-                  {catalog
-                    .filter((p) => p.sources.includes(d.id) || d.topics.includes(p.id))
-                    .map((p) => (
-                      <button className="btn small" key={p.id} onClick={() => choose(p)}>
+                  {catalog.map((p) => {
+                    const role = sourceRole(p, d);
+                    if (!role) return null;
+                    const requested = d.region ?? (d.id === "snap-other" ? area : 0);
+                    const destination = regionSupported(p.id, requested) ? requested : 0;
+                    return (
+                      <button
+                        className="btn small"
+                        key={p.id}
+                        onClick={() => choose(p, destination)}
+                      >
                         <Play size={13} />
-                        {p.name}
-                        {p.sources.includes(d.id) ? " (model input)" : " (related)"}
+                        <span>
+                          {p.name} ({role.toLowerCase()})
+                          {hasRegions(p.id) && " · " + regionName(p.id, destination)}
+                        </span>
                       </button>
-                    ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -268,21 +310,23 @@ export function Methodology({ close, openData }: { close: () => void; openData: 
       <div className="dialog-body">
         <div className="notice">
           <div>
-            CivicLens is a scenario calculator. Its results show what follows from the settings you
-            choose. They do not predict the effects of an enacted policy.
+            CivicLens calculates what would happen under your assumptions. Several models combine AI
+            with changes to staffing, workflows or budgets. The comparison measures the whole
+            package and cannot isolate the effect of AI.
           </div>
         </div>
         <h3>Where the numbers start</h3>
         <p>
           Each policy uses public figures for scale. Open <b>Model &amp; sources</b> below the chart
-          for the calculation and source dates. Slider defaults illustrate a scenario. They are
-          assumptions, not measured effects of AI.
+          for calculations, source dates and limitations. The default settings illustrate one
+          possible scenario. You can change them to test a different one.
         </p>
         <h3>Baseline and rollout</h3>
         <p>
-          Year 2025 is a common reference point. Some inputs are from other years. They retain their
-          original values, without inflation adjustment. A 10-year horizon ends in 2035. Each point
-          shows an annual result or a stock at that time, not a cumulative total.
+          All scenarios start in 2025, including those that use older observations. The calculator
+          carries those figures forward at their published levels without adjusting for earlier
+          growth or inflation. A 10-year horizon ends in 2035. Each point shows the value for that
+          year or the stock at that time.
         </p>
         <p>
           Both paths use the same workload growth. Its initial value is the compound annual change
@@ -302,10 +346,12 @@ export function Methodology({ close, openData }: { close: () => void; openData: 
           involve competing goals.
         </p>
         <p>
-          The range covers the 10th to 90th percentiles of 512 repeatable simulations. Each varies
-          annual growth by up to 1.2 percentage points and rollout timing by up to 55% using
-          independent triangular distributions. It measures sensitivity to those two inputs, not
-          statistical confidence or all sources of uncertainty.
+          The shaded band shows the policy level in the middle 80% of 512 repeatable runs. Each
+          varies annual growth by up to 1.2 percentage points and rollout timing by up to 55% using
+          independent triangular distributions. The calculator pairs each run with a baseline under
+          the same growth assumption. The Key findings section shows the 10th to 90th percentiles of
+          those differences. Both ranges hold the other assumptions fixed and measure sensitivity to
+          growth and rollout alone. Neither is a statistical confidence interval.
         </p>
         <h3>Privacy and scope</h3>
         <p>

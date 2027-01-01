@@ -10,10 +10,11 @@ import {
 } from "lucide-react";
 import { change, difference, display } from "./format";
 import type { Metric } from "./catalog";
+import { hasRegions, regionName } from "./engine";
 import type { Output, Frame, Settings } from "./engine";
 import { Dialog, Figure, Help } from "./primitives";
 
-export type Comparison = { label: string; result: Output; settings: Settings };
+export type Comparison = { label: string; result: Output; settings: Settings; savedYears?: number };
 type Coord = [number, number];
 function line(points: Coord[]) {
   if (!points.length) return "";
@@ -72,7 +73,7 @@ export function Kpis({
 }) {
   return (
     <div className="kpis">
-      {metrics.slice(0, 3).map((m, i) => {
+      {metrics.map((m, i) => {
         const value = result.end.policy[i];
         const base = compare ? compare.result.end.policy[i] : result.end.baseline[i];
         const diff = change(value, base, m);
@@ -95,7 +96,12 @@ export function Kpis({
             </button>
             <div className="delta">
               <span className={diff.tone}>
-                {diff.sign !== 0 && <Arrow strokeWidth={2.5} size={15} />}
+                {diff.sign !== 0 && (
+                  <>
+                    <Arrow aria-hidden="true" strokeWidth={2.5} size={15} />
+                    <span className="sr-only">{diff.sign > 0 ? "Up " : "Down "}</span>
+                  </>
+                )}
                 <Figure text={diff.text} />
               </span>{" "}
               vs {compare ? "comparison" : "baseline"}
@@ -129,49 +135,44 @@ export function axis(min: number, max: number) {
 }
 
 type ChartProps = {
+  s: Settings;
   result: Output;
   metrics: Metric[];
   index: number;
   select: (i: number) => void;
   compare?: Comparison;
-  expanded?: boolean;
-  open?: () => void;
 };
 export function LineChart({
   result,
   index,
   metrics,
   compare,
-  expanded = false,
+  expanded,
   band,
-}: { band: boolean } & Omit<ChartProps, "select">) {
+}: { band: boolean; expanded: boolean } & Omit<ChartProps, "select" | "s">) {
   const holder = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<null | number>(null);
   const [width, setWidth] = useState(680);
+  const [height, setHeight] = useState(330);
   useEffect(() => {
     const node = holder.current!;
-    const resize = () => setWidth(Math.max(190, node.clientWidth));
+    const resize = () => {
+      setWidth(Math.max(190, node.clientWidth));
+      setHeight(expanded ? Math.max(230, node.clientHeight) : node.clientWidth < 520 ? 250 : 330);
+    };
     resize();
     const obs = new ResizeObserver(resize);
     obs.observe(node);
     return () => obs.disconnect();
-  }, []);
+  }, [expanded]);
   const series = result.series;
   const last = series.length - 1;
   const m = metrics[index];
   const unit = m.unit;
-  const height = expanded
-    ? Math.max(230, Math.min(490, window.innerHeight - 260))
-    : width < 520
-      ? 250
-      : 330;
   const other = compare?.result.series;
   const { start, stop, ticks } = axis(...range(series, index, band, other));
   const labels = ticks.map((t) => display(t, unit, "axis"));
-  const left = Math.max(
-    40,
-    Math.max(...labels.map((t) => t.length)) * (width < 500 ? 6.7 : 7.3) + 14,
-  );
+  const left = Math.max(40, Math.max(...labels.map((t) => t.length)) * 7.3 + 14);
   const right = 20,
     bottom = 35,
     top = 14;
@@ -191,18 +192,20 @@ export function LineChart({
     );
   };
   const onKey = (e: KeyboardEvent) => {
-    if (["ArrowRight", "ArrowLeft", "Home", "End", "Escape"].includes(e.key)) {
-      e.preventDefault();
-      setHover(
-        e.key === "Escape"
-          ? null
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? last
-              : Math.max(0, Math.min(last, (focus ?? 0) + (e.key === "ArrowRight" ? 1 : -1))),
-      );
-    }
+    const step = focus ?? last;
+    const keys: Record<string, number | null> = {
+      Home: 0,
+      End: last,
+      ArrowLeft: step - 1,
+      ArrowDown: step - 1,
+      ArrowRight: step + 1,
+      ArrowUp: step + 1,
+      Escape: null,
+    };
+    if (!Object.hasOwn(keys, e.key) || (e.key === "Escape" && focus === null)) return;
+    e.preventDefault();
+    const next = keys[e.key];
+    setHover(next === null ? null : Math.min(last, Math.max(0, next)));
   };
   const skip =
     last <= 5 ? (width < 300 ? 2 : 1) : width < 640 ? (last === 10 ? 2 : 5) : last === 20 ? 2 : 1;
@@ -355,7 +358,12 @@ export function DataTable({
 }) {
   const fmt = (v: number) => display(v, m.unit, "exact");
   return (
-    <div className="table-wrap projection-table" tabIndex={0}>
+    <div
+      className="table-wrap projection-table"
+      role="region"
+      aria-label={m.label + " projections, scroll for more columns and years"}
+      tabIndex={0}
+    >
       <table>
         <caption className="sr-only">Yearly {m.label} projections</caption>
         <thead>
@@ -363,8 +371,13 @@ export function DataTable({
             <th>Year</th>
             <th>With policy</th>
             <th>Baseline</th>
-            <th>Difference</th>
-            {compare && <th>Comparison</th>}
+            <th>Change vs baseline</th>
+            {compare && (
+              <>
+                <th>Comparison</th>
+                <th>Change vs comparison</th>
+              </>
+            )}
             <th>10th pct.</th>
             <th>90th pct.</th>
           </tr>
@@ -376,7 +389,19 @@ export function DataTable({
               <td>{fmt(p.policy[index])}</td>
               <td>{fmt(p.baseline[index])}</td>
               <td>{difference(p.policy[index], p.baseline[index], m.unit, true)}</td>
-              {compare && <td>{fmt(compare.result.series[k].policy[index])}</td>}
+              {compare && (
+                <>
+                  <td>{fmt(compare.result.series[k].policy[index])}</td>
+                  <td>
+                    {difference(
+                      p.policy[index],
+                      compare.result.series[k].policy[index],
+                      m.unit,
+                      true,
+                    )}
+                  </td>
+                </>
+              )}
               <td>{fmt(p.low[index])}</td>
               <td>{fmt(p.high[index])}</td>
             </tr>
@@ -387,14 +412,14 @@ export function DataTable({
   );
 }
 export function Chart(props: ChartProps) {
-  const { index, metrics, select, compare, result, expanded } = props;
+  const { s, index, metrics, select, compare, result } = props;
   const [band, setBand] = useState(true);
   const [table, setTable] = useState(false);
   const [large, setLarge] = useState(false);
   const Switch = table ? ChartNoAxesCombined : Table2;
   const selectLabel = table ? "Show chart" : "Show data table";
-  const content = (
-    <>
+  const content = (expanded: boolean) => (
+    <section className="card chart">
       <div className="chart-head">
         {!expanded && <h3>Impact over time</h3>}
         <div className="chart-actions">
@@ -448,36 +473,45 @@ export function Chart(props: ChartProps) {
               Comparison
             </span>
           )}
-          <button
-            type="button"
-            aria-pressed={band}
-            onClick={() => setBand(!band)}
-            className={!band ? "off" : ""}
-          >
-            <i className="key band" />
-            Uncertainty range
-          </button>
-          <Help
-            label="Uncertainty range"
-            text="10th to 90th percentiles from 512 runs varying workload growth and rollout timing. This shows assumption sensitivity, not statistical confidence. Select to hide or show."
-          />
+          <div className="band-control">
+            <button
+              type="button"
+              aria-pressed={band}
+              onClick={() => setBand(!band)}
+              className={!band ? "off" : ""}
+            >
+              <i className="key band" />
+              Growth &amp; rollout range
+            </button>
+            <Help
+              label="Growth and rollout range"
+              text="The shading spans the 10th to 90th percentiles of 512 scenarios. Only annual workload growth and rollout timing vary. No statistical confidence level is implied. Select the range to hide or show it."
+            />
+          </div>
         </div>
       )}
       {table ? (
         <DataTable series={result.series} index={index} m={metrics[index]} compare={compare} />
       ) : (
-        <LineChart {...props} band={band} />
+        <LineChart {...props} expanded={expanded} band={band} />
       )}
-    </>
+      <p className="chart-note minor">
+        {hasRegions(s.id) && <strong>{regionName(s.id, s.region)} · </strong>}
+        {result.series[0].year}–{result.end.year}
+        {(table || band) &&
+          " · The range shows the middle 80% of projected levels as growth and rollout vary. Policy effectiveness stays fixed."}
+        {table && " Scroll to see all years and columns."}
+      </p>
+    </section>
   );
   return (
-    <section className="card chart">
-      {content}
+    <>
+      {content(false)}
       {large && (
         <Dialog title="Impact over time" close={() => setLarge(false)} wide>
-          <Chart {...props} expanded />
+          {content(true)}
         </Dialog>
       )}
-    </section>
+    </>
   );
 }

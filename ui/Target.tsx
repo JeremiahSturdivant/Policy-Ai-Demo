@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { policyFor, seek } from "./engine";
+import { encode, policyFor, seek } from "./engine";
 import type { Settings, Output } from "./engine";
-import { display, units, leverValue, pretty } from "./format";
+import { targetValue, units, leverValue, pretty } from "./format";
 
 export function Target({
   s,
@@ -13,32 +13,49 @@ export function Target({
   s: Settings;
   result: Output;
   initial: number;
-  apply: (s: Settings) => void;
+  apply: (s: Settings, metric: number) => void;
 }) {
   const p = policyFor(s);
   const [metric, select] = useState(initial);
-  const [control, choose] = useState(0);
+  const [control, choose] = useState(p.targets[initial][0]);
+  const hint = useId();
+  const allowed = p.targets[metric];
   const [text, setText] = useState("");
   const [mode, changeMode] = useState(p.metrics[initial].better === "down" ? "max" : "min");
   const l = p.levers[control],
     m = p.metrics[metric],
     current = result.end.policy[metric];
-  const [solution, solve] = useState<ReturnType<typeof seek>>();
-  const plain = text.trim().replaceAll(",", "");
-  const value = Number(plain);
-  const valid = !!plain && /^\d*\.?\d+$/.test(plain) && Number.isFinite(value) && value <= 1e16;
+  const [search, solve] = useState<{ code: string; answer: ReturnType<typeof seek> }>();
+  const code = encode(s);
+  const solution = search?.code === code ? search.answer : undefined;
+  const input = text.trim();
+  const value = Number(input.replaceAll(",", ""));
+  const valid =
+    /^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,6})?|\.\d{1,6})$/.test(input) &&
+    Number.isFinite(value) &&
+    value <= Number.MAX_SAFE_INTEGER;
+  const fmt = (n: number) => targetValue(n, m.unit, valid ? value : undefined);
+  const noTests = s.id === 3 && metric >= 2 && s.levers[0] === 0;
+  const noHours = s.id === 25 && metric < 2 && s.levers[3] === 0;
+  const disabled = !valid || noTests || noHours;
   const run = () => {
-    if (valid) solve(seek(s, metric, control, value, mode === "min"));
+    if (!disabled) solve({ code, answer: seek(s, metric, control, value, mode === "min") });
   };
   const proposed = solution?.selected;
   const unchanged = proposed === s.levers[control];
+  const guidance = noTests
+    ? "Choose positive test coverage before setting a revision target."
+    : noHours
+      ? "Provide instruction hours before setting a training target."
+      : s.id === 16
+        ? `The starting sample of ${pretty(s.levers[0])} cases and ${pretty(s.growth, 2)}% annual growth stay fixed.`
+        : s.id === 3 && metric === 3
+          ? `The model holds testing at about ${pretty(result.end.policy[1])} checks in ${result.end.year}. Only better revisions can reduce open issues.`
+          : "Only settings that can affect this outcome are offered. Workload and measurement assumptions stay fixed.";
   return (
     <div className="analysis-body">
       <h3>Find a setting for {result.end.year}</h3>
-      <p>
-        Choose an outcome and one control to adjust. The model checks every step on that slider for
-        the smallest change that reaches your target.
-      </p>
+      <p>{guidance} The solver checks every step for the smallest change that meets your goal.</p>
       <form
         className="target-form"
         onSubmit={(e) => {
@@ -54,6 +71,7 @@ export function Target({
               onChange={(e) => {
                 const i = +e.target.value;
                 select(i);
+                choose(p.targets[i][0]);
                 setText("");
                 changeMode(p.metrics[i].better === "down" ? "max" : "min");
                 solve(undefined);
@@ -78,9 +96,9 @@ export function Target({
                 solve(undefined);
               }}
             >
-              {p.levers.map((k, i) => (
+              {allowed.map((i) => (
                 <option key={i} value={i}>
-                  {k.label}
+                  {p.levers[i].label}
                 </option>
               ))}
             </select>
@@ -109,6 +127,8 @@ export function Target({
             className="text-field"
             autoComplete="off"
             inputMode="decimal"
+            aria-invalid={!!text && !valid}
+            aria-describedby={hint}
             placeholder={pretty(current, 2)}
             value={text}
             onChange={(e) => {
@@ -118,12 +138,12 @@ export function Target({
           />
         </label>
         <div>
-          <span className="minor">
+          <span id={hint} className={text && !valid ? "input-error" : "minor"} aria-live="polite">
             {text && !valid
-              ? "Enter a nonnegative number in full units."
-              : "Current result: " + display(current, m.unit, "exact")}
+              ? "Use a nonnegative number with up to six decimal places. For example, 1000 or 1,000.5."
+              : "Current result " + fmt(current)}
           </span>
-          <button className="btn" disabled={!valid}>
+          <button className="btn" disabled={disabled}>
             Find setting
           </button>
         </div>
@@ -134,25 +154,33 @@ export function Target({
             {proposed === undefined
               ? "No setting on this slider reaches the target."
               : unchanged
-                ? "Your current settings already meet this target."
+                ? `Goal met at ${fmt(current)} (${mode === "min" ? "at least" : "at most"} ${fmt(value)}).`
                 : l.label +
                   " at " +
                   leverValue(l, proposed) +
                   " gives " +
-                  display(solution.outcome, m.unit, "exact") +
+                  fmt(solution.outcome) +
                   "."}
           </b>
           <p>
-            Across this slider, {m.label.toLowerCase()} ranges from{" "}
-            {display(solution.lower, m.unit, "exact")} to {display(solution.upper, m.unit, "exact")}
-            . Other assumptions stay fixed. The target uses the central estimate.
+            {solution.lower === solution.upper
+              ? `All settings give ${fmt(solution.lower)} for this outcome.`
+              : `The range is ${fmt(solution.lower)} to ${fmt(solution.upper)}.`}{" "}
+            The target uses the unrounded central estimate.
+            {["count", "people"].includes(m.unit) &&
+              " Fractional counts represent expected values."}
           </p>
           {proposed !== undefined && !unchanged && (
             <button
               className="link"
-              onClick={() =>
-                apply({ ...s, levers: s.levers.map((n, i) => (i === control ? proposed : n)) })
-              }
+              onClick={() => {
+                const next = {
+                  ...s,
+                  levers: s.levers.map((n, i) => (i === control ? proposed : n)),
+                };
+                solve({ code: encode(next), answer: solution });
+                apply(next, metric);
+              }}
             >
               Apply setting
             </button>

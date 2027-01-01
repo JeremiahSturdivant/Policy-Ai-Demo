@@ -17,9 +17,8 @@ const run = (p, options = {}) => {
     years = 10,
     midpoint = 4,
     growth = 0.0061,
+    snapRate = 90,
   } = options;
-  const min = p.levers.map((l) => scale(l, l.min)),
-    max = p.levers.map((l) => scale(l, l.max));
   const addr = rust.simulate(
     p.id,
     region,
@@ -27,25 +26,25 @@ const run = (p, options = {}) => {
     growth,
     midpoint,
     ...p.levers.map((l, i) => scale(l, values[i])),
-    ...min,
-    ...max,
+    snapRate / 100,
   );
   assert(addr, p.name);
-  const data = Array.from(new Float64Array(rust.memory.buffer, addr, 16 * (years + 1) + 32));
+  const data = Array.from(new Float64Array(rust.memory.buffer, addr, 24 * (years + 1)));
   assert(
-    data.every((v) => Number.isFinite(v) && v >= -1e-6),
+    data.every((v, i) => Number.isFinite(v) && (i % 24 >= 16 || v >= -1e-6)),
     p.name + " has an invalid number: " + data.find((v) => !Number.isFinite(v) || v < 0),
   );
   assert.deepEqual(data.slice(0, 4), data.slice(4, 8));
   assert.deepEqual(data.slice(0, 4), data.slice(8, 12));
   for (let t = 0; t <= years; t++) {
     for (let m = 0; m < 4; m++) {
-      const offset = t * 16 + m;
+      const offset = t * 24 + m;
+      assert(data[offset + 16] <= data[offset + 20]);
       assert(data[offset + 8] <= data[offset + 12]);
       if (["pct", "pp"].includes(p.metrics[m].unit)) assert(data[offset + 12] <= 100.0000001);
     }
   }
-  return data.slice(16 * years, 16 * (years + 1));
+  return data.slice(24 * years, 24 * (years + 1));
 };
 test("Each measured policy has four controls, four metrics and traceable numeric anchors", () => {
   assert.equal(catalog.length, 24);
@@ -94,15 +93,26 @@ for (const p of catalog) {
 }
 test("National, 50-state and DC participation rates & enrollment ceilings", () => {
   const p = catalog.find((p) => p.id === 7);
+  const populations = readFileSync("data/population.csv", "utf8").trim().split("\n").slice(1);
   const rates = readFileSync("data/participation.csv", "utf8").trim().split("\n").slice(1);
   assert.equal(rates.length, 52);
   for (const [region, row] of rates.entries()) {
     const y = run(p, { region, growth: rust.default_growth(region) });
-    const rate = +row.split(",")[2];
+    const ptr = rust.rates() + 24 * region;
+    const rate = 90;
+    assert(
+      Math.abs(new Float64Array(rust.memory.buffer, ptr, 3)[1] * 100 - Number(row.split(",")[2])) <
+        1e-8,
+    );
+    const flat = run(p, { region, snapRate: 100 });
+    assert.equal(flat[0], flat[4]);
+    assert(y[4] > y[0]);
     assert(Math.abs(y[2] - rate) < 1e-5);
     assert(y[4] >= y[0] - 1e-6 && y[6] >= rate - 1e-6 && y[6] <= 100.00001);
     assert(y[5] < y[1] * 1.3);
-    assert.equal(rust.default_growth(region), rust.default_growth(region));
+    const [name, start, , , , , stop] = populations[region].split(",");
+    assert.equal(name, row.split(",")[0]);
+    assert(Math.abs(rust.default_growth(region) - ((+stop / +start) ** 0.2 - 1)) < 1e-10);
   }
 });
 test("Reject invalid region, policy and horizon", () => {
@@ -143,4 +153,79 @@ test("Regional response and reference ledgers use actual reported cells", () => 
     assert(Math.abs(value[3] - rust.contact_count(15, i) * 0.06) < 1e-6);
   }
   assert.equal(coverage, 43);
+});
+
+test("Only paired effects collapse to zero when the policy is disabled", () => {
+  const snap = catalog.find((p) => p.id === 7);
+  const y = run(snap, { values: [0, 55, 60, 35] });
+  assert.deepEqual(y.slice(16), Array(8).fill(0));
+  assert(y[12] > y[8]);
+  const adjusted = run(snap, { snapRate: 80 });
+  assert.equal(adjusted[2], 80);
+  assert(adjusted[16] > 0 && adjusted[21] < 0);
+});
+test("FAFSA coverage and education hours apply to the right students", () => {
+  const fafsa = run(
+    catalog.find((p) => p.id === 8),
+    { years: 5, midpoint: 5, growth: 0, values: [100, 50, 100, 60] },
+  );
+  assert.equal(fafsa[7], 4425000);
+  assert.equal(
+    run(
+      catalog.find((p) => p.id === 25),
+      { values: [75, 85, 0, 0] },
+    )[4],
+    0,
+  );
+});
+
+test("Target controls preserve reference populations and reproduce the reported range", () => {
+  assert.deepEqual(catalog.find((p) => p.id === 3).targets[3], [3]);
+  assert(
+    !catalog
+      .find((p) => p.id === 16)
+      .targets.flat()
+      .includes(0),
+  );
+  for (const p of catalog) {
+    assert.equal(p.targets.length, 4);
+    const inputs = p.levers.map((l) => scale(l, l.value));
+    for (const [metric, choices] of p.targets.entries()) {
+      assert(choices.length && new Set(choices).size === choices.length);
+      for (const lever of choices) {
+        const l = p.levers[lever];
+        const label = [p.name, p.metrics[metric].label, l.label].join(" / ");
+        const address = rust.seek(
+          p.id,
+          0,
+          10,
+          0.0061,
+          4,
+          ...inputs,
+          metric,
+          lever,
+          scale(l, l.min),
+          scale(l, l.step),
+          Math.round((l.max - l.min) / l.step),
+          0,
+          1,
+          0.9,
+        );
+        assert(address, label);
+        // simulate reuses the same memory, so copy both extrema before replay.
+        const [low, high, , , minAt, maxAt] = new Float64Array(rust.memory.buffer, address, 6);
+        assert(high > low, label);
+        for (const [step, expected] of [
+          [minAt, low],
+          [maxAt, high],
+        ]) {
+          const values = p.levers.map((control, i) =>
+            i === lever ? Number((l.min + l.step * step).toFixed(6)) : control.value,
+          );
+          const actual = run(p, { values })[4 + metric];
+          assert(Math.abs(expected - actual) < 1e-6 + Math.abs(expected) * 1e-12, label);
+        }
+      }
+    }
+  }
 });

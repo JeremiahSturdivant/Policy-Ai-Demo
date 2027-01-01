@@ -15,6 +15,9 @@ import { catalog } from "./catalog";
 import {
   defaults,
   growthFor,
+  entryError,
+  snapRateFor,
+  startingRate,
   policyFor,
   regions,
   years,
@@ -149,12 +152,13 @@ function Slider({ lever: l, n, update }: { lever: Lever; n: number; update: (v: 
   const [draft, setDraft] = useState<string>();
   const id = useId();
   const val = leverValue(l, n);
+  const [error, showError] = useState("");
   const onCommit = () => {
-    if (draft !== undefined && draft.trim() !== "" && Number.isFinite(Number(draft))) {
-      const steps = Math.round((+draft - l.min) / l.step);
-      const next = Number(Math.min(l.max, Math.max(l.min, l.min + steps * l.step)).toFixed(3));
-      if (next !== n) update(next);
-    }
+    if (draft === undefined) return;
+    const next = draft.trim() === "" ? NaN : Number(draft);
+    const invalid = entryError(l, next);
+    showError(invalid ? invalid + " Kept " + val + "." : "");
+    if (!invalid && next !== n) update(next);
     setDraft(undefined);
   };
   return (
@@ -168,7 +172,10 @@ function Slider({ lever: l, n, update }: { lever: Lever; n: number; update: (v: 
             type="button"
             title="Enter a value"
             aria-label={"Edit " + l.label + " value, " + val}
-            onClick={() => setDraft(String(n))}
+            onClick={() => {
+              showError("");
+              setDraft(String(n));
+            }}
           >
             {val}
           </button>
@@ -178,16 +185,27 @@ function Slider({ lever: l, n, update }: { lever: Lever; n: number; update: (v: 
             type="number"
             aria-label={"Exact " + l.label}
             autoFocus
+            aria-invalid={!!error}
+            aria-describedby={error ? id + "-error" : undefined}
             min={l.min}
             max={l.max}
             step={l.step}
             onFocus={(e) => e.target.select()}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              showError("");
+              setDraft(e.target.value);
+            }}
             value={draft}
             onBlur={onCommit}
             onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-              else if (e.key === "Escape") setDraft(undefined);
+              if (e.key === "Enter") {
+                const invalid = entryError(l, e.currentTarget.valueAsNumber);
+                if (invalid) showError(invalid);
+                else e.currentTarget.blur();
+              } else if (e.key === "Escape") {
+                showError("");
+                setDraft(undefined);
+              }
             }}
           />
         )}
@@ -201,8 +219,16 @@ function Slider({ lever: l, n, update }: { lever: Lever; n: number; update: (v: 
         max={l.max}
         aria-valuetext={val}
         style={{ "--progress": ((n - l.min) / (l.max - l.min)) * 100 + "%" } as CSSProperties}
-        onChange={(e) => update(+e.target.value)}
+        onChange={(e) => {
+          showError("");
+          update(+e.target.value);
+        }}
       />
+      {error && (
+        <p id={id + "-error"} className="input-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="ends">
         <span>{leverValue(l, l.min)}</span>
         <span>{leverValue(l, l.max)}</span>
@@ -301,6 +327,14 @@ export function Controls({
           </button>
           {more && (
             <div className="advanced-content">
+              {p.id === 7 && (
+                <Slider
+                  lever={startingRate}
+                  n={snapRateFor(s)}
+                  update={(snapRate) => set({ ...s, snapRate })}
+                />
+              )}
+
               <Slider
                 lever={{
                   label: "Annual growth",
@@ -328,14 +362,13 @@ export function Controls({
                 update={(midpoint) => set({ ...s, midpoint })}
               />
               <p>
-                Default growth of {pretty(growthFor(s.region), 2)}% follows the 2020 to 2025
-                population trend. Adjust it to test a different workload path.
+                The {pretty(growthFor(s.region), 2)}% default uses{" "}
+                {s.region ? regions[s.region] : "U.S."} population growth from 2020 to 2025 as a
+                proxy. Adjust it for your program’s demand.
               </p>
               <button
                 className="link"
-                onClick={() =>
-                  set({ ...s, growth: growthFor(s.region), midpoint: defaults(p).midpoint })
-                }
+                onClick={() => set({ ...defaults(p, s.region), years: s.years, levers: s.levers })}
               >
                 Restore assumptions
               </button>
@@ -357,7 +390,10 @@ export function RegionSelect({ s, set }: { s: Settings; set: (s: Settings) => vo
         value={s.region}
         onChange={(e) => {
           const region = +e.target.value;
-          set({ ...s, region, growth: growthFor(region) });
+          const initial = defaults(policyFor(s), region);
+          const levers = [...s.levers];
+          if (s.id === 12) levers[2] = initial.levers[2];
+          set({ ...s, region, growth: initial.growth, levers });
         }}
       >
         {regions.map((_, i) =>

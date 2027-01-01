@@ -17,6 +17,7 @@ export type Settings = {
   region: number;
   growth: number; // display percent
   midpoint: number;
+  snapRate?: number; // whole-caseload participation assumption in percent, SNAP only
 };
 export type Saved = { settings: Settings; name: string; key: string; created: number };
 export type Frame = {
@@ -25,8 +26,10 @@ export type Frame = {
   baseline: number[];
   low: number[];
   high: number[];
+  changeLow: number[];
+  changeHigh: number[];
 };
-export type Output = { series: Frame[]; end: Frame; sensitivity: number[][][] };
+export type Output = { series: Frame[]; end: Frame };
 type Module = {
   memory: WebAssembly.Memory;
   observations: () => number;
@@ -82,14 +85,29 @@ export function participation(region: number) {
 export function growthFor(region: number) {
   return Number((rust.default_growth(region) * 100).toFixed(2));
 }
-export function defaults(p: Policy = catalog[0]): Settings {
+export const startingRate: Lever = {
+  label: "Starting participation",
+  value: 90,
+  min: 50,
+  max: 100,
+  step: 1,
+  unit: "%",
+  note: "Assumed share of all eligible people enrolled before the new process. The same illustrative 90% starts every location. The federal study covers a different population.",
+};
+export const snapRateFor = (s: Settings) => s.snapRate ?? startingRate.value;
+export function defaults(p: Policy = catalog[0], region = 0): Settings {
+  const levers = p.levers.map((l) => l.value);
+  if (p.id === 12 && region) {
+    levers[2] = Math.round((levers[2] * contactCount(12, region)) / contactCount(12, 0));
+  }
   return {
     id: p.id,
     years: 10,
-    region: 0,
-    growth: growthFor(0),
+    region,
+    growth: growthFor(region),
     midpoint: 4,
-    levers: p.levers.map((l) => l.value),
+    levers,
+    ...(p.id === 7 ? { snapRate: startingRate.value } : {}),
   };
 }
 export function policyFor(s: Settings) {
@@ -98,31 +116,44 @@ export function policyFor(s: Settings) {
 function normalize(l: Lever, v: number) {
   return l.unit === "%" ? v / 100 : v;
 }
-export function isValid(s: unknown): s is Settings {
-  if (!s || typeof s !== "object") return false;
-  const { id, region, years: y, growth, midpoint, levers } = s as Settings;
+export function entryError(l: Lever, value: number) {
+  if (!Number.isFinite(value) || value < l.min || value > l.max)
+    return `${l.label} must be between ${l.min} and ${l.max}.`;
+  const tick = Math.round((value - l.min) / l.step);
+  if (Number((l.min + tick * l.step).toFixed(6)) !== value)
+    return `${l.label} must use increments of ${l.step} from ${l.min}.`;
+}
+
+export function validationError(s: unknown): string | undefined {
+  if (!s || typeof s !== "object") return "Missing scenario settings.";
+  const { id, region, years: y, growth, midpoint, levers, snapRate } = s as Settings;
   const p = byId.get(id);
-  return (
-    !!p &&
-    Number.isInteger(region) &&
-    region >= 0 &&
-    region < regions.length &&
-    regionSupported(id, region) &&
-    years.includes(y) &&
-    Number.isFinite(growth) &&
-    growth >= -3 &&
-    growth <= 5 &&
-    Number.isInteger(midpoint) &&
-    midpoint >= 1 &&
-    midpoint <= 10 &&
-    Array.isArray(levers) &&
-    levers.length === 4 &&
-    p.levers.every((l, i) => {
-      const v = levers[i],
-        k = (v - l.min) / l.step;
-      return Number.isFinite(v) && v >= l.min && v <= l.max && Math.abs(k - Math.round(k)) < 1e-6;
-    })
-  );
+  if (!p) return "Unknown policy model.";
+  if (
+    !Number.isInteger(region) ||
+    region < 0 ||
+    region >= regions.length ||
+    !regionSupported(id, region)
+  )
+    return "This location is unavailable for the selected policy.";
+  if (!years.includes(y)) return "Choose a horizon of 5, 10 or 20 years.";
+  if (!Number.isFinite(growth) || growth < -3 || growth > 5 || growth !== Number(growth.toFixed(2)))
+    return "Annual growth must be between −3% and 5%, in steps of 0.01%.";
+  if (!Number.isInteger(midpoint) || midpoint < 1 || midpoint > 10)
+    return "Half rollout must be between 1 and 10 whole years.";
+  if (!Array.isArray(levers) || levers.length !== p.levers.length)
+    return "Expected four policy values.";
+  for (const [i, l] of p.levers.entries()) {
+    const error = entryError(l, levers[i]);
+    if (error) return error;
+  }
+  if (snapRate !== undefined) {
+    if (id !== 7) return "Only SNAP automation takes a participation assumption.";
+    return entryError(startingRate, snapRate);
+  }
+}
+export function isValid(s: unknown): s is Settings {
+  return !validationError(s);
 }
 export function simulate(s: Settings): Output {
   if (!isValid(s)) throw new Error("Invalid policy parameters");
@@ -134,11 +165,10 @@ export function simulate(s: Settings): Output {
     s.growth / 100,
     s.midpoint,
     ...levers.map((l, i) => normalize(l, s.levers[i])),
-    ...levers.map((l) => normalize(l, l.min)),
-    ...levers.map((l) => normalize(l, l.max)),
+    snapRateFor(s) / 100,
   );
   if (!ptr) throw new Error("The simulation could not run");
-  const cells = new Float64Array(rust.memory.buffer, ptr, (s.years + 1) * 16 + 32);
+  const cells = new Float64Array(rust.memory.buffer, ptr, (s.years + 1) * 24);
   let offset = 0;
   const read = () => {
     const row = Array.from(cells.subarray(offset, offset + 4));
@@ -151,21 +181,40 @@ export function simulate(s: Settings): Output {
     policy: read(),
     low: read(),
     high: read(),
+    changeLow: read(),
+    changeHigh: read(),
   }));
-  const sensitivity = levers.map(() => [read(), read()]);
-  return { series, end: series.at(-1)!, sensitivity };
+  return { series, end: series.at(-1)! };
 }
 
 export function encode(s: Settings) {
-  return [s.id, s.years, s.region, s.growth, s.midpoint, ...s.levers].join(",");
+  const values = [s.id, s.years, s.region, s.growth, s.midpoint, ...s.levers];
+  if (s.id === 7) values.push(snapRateFor(s));
+  return values.join(",");
 }
-export function decode(code: string): Settings | undefined {
+function parseCode(code: string): Settings | undefined {
   if (!/^[\d.,-]{1,120}$/.test(code)) return;
   const [id, years, region, growth, midpoint, ...levers] = code
     .split(",")
     .map((v) => (v === "" ? NaN : Number(v)));
-  const s = { id, years, region, growth, midpoint, levers };
+  // Nine fields are legacy settings. SNAP now records its independent assumption.
+  const snapRate = id === 7 && levers.length === 5 ? levers.pop() : undefined;
+  return {
+    id,
+    years,
+    region,
+    growth,
+    midpoint,
+    levers,
+    ...(snapRate !== undefined ? { snapRate } : {}),
+  };
+}
+export function decode(code: string): Settings | undefined {
+  const s = parseCode(code);
   if (isValid(s)) return s;
+}
+export function decodeError(code: string) {
+  return validationError(parseCode(code));
 }
 
 export function describe(data: { time: number; value: number }[]) {
@@ -198,9 +247,11 @@ export function seek(s: Settings, index: number, lever: number, goal: number, at
     Math.round((l.max - l.min) / l.step),
     goal,
     Number(atLeast),
+    snapRateFor(s) / 100,
   );
   if (!ptr) throw Error("Invalid target");
-  const [lower, upper, step, outcome] = new Float64Array(rust.memory.buffer, ptr, 4);
-  const selected = step < 0 ? undefined : Number((l.min + step * l.step).toFixed(3));
-  return { lower, upper, selected, outcome };
+  const [lower, upper, step, outcome, minAt, maxAt] = new Float64Array(rust.memory.buffer, ptr, 6);
+  const valueAt = (i: number) => Number((l.min + i * l.step).toFixed(6));
+  const selected = step < 0 ? undefined : valueAt(step);
+  return { lower, upper, selected, outcome, minAt: valueAt(minAt), maxAt: valueAt(maxAt) };
 }

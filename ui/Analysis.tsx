@@ -1,19 +1,32 @@
 import { Target } from "./Target";
 import { ExternalLink } from "lucide-react";
-import { useState } from "react";
-import { encode, policyFor, participation, regions } from "./engine";
+import { useMemo, useState } from "react";
+import {
+  growthFor,
+  policyFor,
+  participation,
+  regions,
+  snapRateFor,
+  seek,
+  regionName,
+  hasRegions,
+} from "./engine";
+import "./analysis.css";
 import type { Output, Settings } from "./engine";
 import type { Comparison } from "./Charts";
 import { difference, display, leverValue, pretty, tiny } from "./format";
 import { Figure } from "./primitives";
-import { amount, references } from "./evidence";
+import { amount, references, sourceRole } from "./evidence";
 import type { Datum } from "./evidence";
 
-export function Citation({ d }: { d: Datum }) {
+export function Citation({ d, role }: { d: Datum; role?: string }) {
   return (
     <div className="citation">
       <div>
-        <h4>{d.label}</h4>
+        <h4>
+          {role && role + " · "}
+          {d.label}
+        </h4>
         <strong>
           <Figure text={amount(d)} />
         </strong>
@@ -28,17 +41,78 @@ export function Citation({ d }: { d: Datum }) {
 }
 export function regionalNote(s: Settings) {
   const [low, rate, high] = participation(s.region);
+  return `The scenario starts at ${snapRateFor(s)}% participation for the whole caseload. For context, USDA estimated ${pretty(rate, 1)}% for ${s.region ? regions[s.region] : "the United States"} under federal criteria in FY 2022 (90% interval ${pretty(low, 1)}% to ${pretty(high, 1)}%). The study excludes people eligible solely under state rules. A capped 100% estimate can still leave people unserved.`;
+}
+export function scenarioScope(s: Settings) {
+  const p = policyFor(s);
+  return p.scope + (hasRegions(s.id) ? " · " + regionName(s.id, s.region) : "");
+}
+export function fiscalChange({ end }: Output) {
+  return difference(end.policy[1] + end.policy[3], end.baseline[1] + end.baseline[3], "usd");
+}
+export function ScenarioContext({ s, result }: { s: Settings; result: Output }) {
+  const p = policyFor(s);
+  const rollout = (100 * s.years ** 2) / (s.years ** 2 + s.midpoint ** 2);
   return (
-    regions[s.region] +
-    " had an estimated " +
-    pretty(rate, 1) +
-    "% participation rate in FY 2022 (90% interval " +
-    pretty(low, 1) +
-    "% to " +
-    pretty(high, 1) +
-    "%). This estimate sets the starting gap for the FY 2025 caseload."
+    <div className="scenario-context">
+      <p className="scenario-line">
+        <b>{result.end.year} scenario</b>
+        <span>{pretty(rollout, 1)}% of target rollout</span>
+        <span>
+          {pretty(s.growth, 2)}% annual growth{" "}
+          {s.growth === growthFor(s.region) ? "(population trend)" : "(custom)"}
+        </span>
+        {s.id === 7 && <span>{snapRateFor(s)}% assumed starting participation</span>}
+      </p>
+      <p className="context-note">
+        {s.id === 7
+          ? "The baseline keeps the current SNAP application process."
+          : `${scenarioScope(s)}. The baseline assumes ${p.baseline}.`}
+      </p>
+      {s.id === 7 && (
+        <>
+          <p className="fiscal-line">
+            Annual benefits and support <strong>{fiscalChange(result)}</strong> vs baseline.
+          </p>
+          <p className="context-note">
+            Human review adds cost. Accuracy gains and AI’s separate effect are unknown.
+          </p>
+        </>
+      )}
+      {s.id === 5 && (
+        <p className="context-note">
+          The queue counts remaining work. DOJ’s official backlog counts only overdue requests.
+        </p>
+      )}
+      {s.id === 12 && (
+        <p className="context-note">
+          Changing location resets daily capacity in proportion to 2021 call volume. Check the local
+          staffing assumption.
+        </p>
+      )}
+      {s.id === 25 && (s.levers[3] === 0 || s.levers[2] === 0) && (
+        <p className="context-note">
+          {s.levers[3] === 0
+            ? "Zero hours means no one completes training. Offered places can still incur costs."
+            : "A zero school budget assumes instruction is available at no cost to the school."}
+        </p>
+      )}
+    </div>
   );
 }
+export function pairedRange(s: Settings, result: Output, index: number) {
+  const { end } = result;
+  const m = policyFor(s).metrics[index];
+  const low = end.changeLow[index],
+    high = end.changeHigh[index];
+  const delta = (v: number) => difference(v, 0, m.unit);
+  if (tiny(low) && tiny(high))
+    return `${m.label} matches the baseline throughout the middle 80% of runs.`;
+  return tiny(high - low)
+    ? `The change in ${m.label.toLowerCase()} is ${delta(low)} throughout the middle 80% of runs.`
+    : `The change in ${m.label.toLowerCase()} ranges from ${delta(low)} to ${delta(high)} across the middle 80% of runs.`;
+}
+
 export function summary(s: Settings, result: Output, index: number) {
   const p = policyFor(s),
     m = p.metrics[index],
@@ -93,7 +167,7 @@ export function findings(s: Settings, result: Output) {
     case 6:
       return `Removing ${v(2)} duplicate steps releases ${v(1)} of staff time. The ${v(0)} remaining checks still take ${v(3)} per year.`;
     case 7:
-      return `Compared with the baseline, monthly enrollment is ${d(0)}, annual support costs are ${d(1)}, and benefit payments are ${d(3)}. The two budgets cover different expenses.`;
+      return `Compared with the baseline, monthly enrollment is ${d(0)}, annual support costs are ${d(1)}, and benefit payments are ${d(3)}. Combined annual spending changes by ${fiscalChange(result)}. Benefit payments are transfers to households.`;
     case 8:
       return `The disruption would cost ${base(1)} submissions without additional help. The program restores ${v(2)} filings and requires ${v(3)} of staff support.`;
     case 9:
@@ -143,7 +217,7 @@ export function Analysis({
   method,
   apply,
 }: {
-  apply: (s: Settings) => void;
+  apply: (s: Settings, index: number) => void;
   s: Settings;
   result: Output;
   index: number;
@@ -156,11 +230,17 @@ export function Analysis({
   const p = policyFor(s),
     end = result.end,
     unit = p.metrics[index].unit;
-  const rows = result.sensitivity.map((bounds, i) => ({
-    l: p.levers[i],
-    min: bounds[0][index],
-    max: bounds[1][index],
-  }));
+  // Compute full slider sweeps only for the visible outcome and tab.
+  const rows = useMemo(
+    () =>
+      page === 1
+        ? p.levers.map((l, i) => {
+            const { lower, upper, minAt, maxAt } = seek(s, index, i, 0, true);
+            return { l, lower, upper, minAt, maxAt, flat: tiny(upper - lower) };
+          })
+        : [],
+    [page, s, index, p],
+  );
   return (
     <section className="card sheet analysis">
       <div className="analysis-tabs">
@@ -172,13 +252,20 @@ export function Analysis({
           );
         })}
       </div>
-      {page === 3 && <Target key={encode(s)} initial={index} result={result} s={s} apply={apply} />}
+      {page === 3 && (
+        <Target key={s.id + "-" + s.region} initial={index} result={result} s={s} apply={apply} />
+      )}
       {page === 0 && (
         <div className="analysis-body">
           <h3>
             {p.name} in {end.year}
           </h3>
           <p>{findings(s, result)}</p>
+          <p className="impact-range">
+            <b>Change vs baseline in {end.year}</b>
+            {pairedRange(s, result, index)} Each run uses matching workloads with and without the
+            policy. Only growth and rollout timing vary.
+          </p>
           <div className="table-wrap">
             <table>
               <thead>
@@ -186,8 +273,13 @@ export function Analysis({
                   <th>Outcome</th>
                   <th>With policy</th>
                   <th>Baseline</th>
-                  <th>Change</th>
-                  {compare && <th>Comparison</th>}
+                  <th>vs baseline</th>
+                  {compare && (
+                    <>
+                      <th>Comparison</th>
+                      <th>vs comparison</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -204,12 +296,23 @@ export function Analysis({
                         {m.label}
                       </button>
                     </th>
-                    <td title={display(end.policy[i], m.unit, "exact")}>
+                    <td data-label="With policy" title={display(end.policy[i], m.unit, "exact")}>
                       {display(end.policy[i], m.unit)}
                     </td>
-                    <td>{display(end.baseline[i], m.unit)}</td>
-                    <td>{difference(end.policy[i], end.baseline[i], m.unit)}</td>
-                    {compare && <td>{display(compare.result.end.policy[i], m.unit)}</td>}
+                    <td data-label="Baseline">{display(end.baseline[i], m.unit)}</td>
+                    <td data-label="vs baseline">
+                      {difference(end.policy[i], end.baseline[i], m.unit)}
+                    </td>
+                    {compare && (
+                      <>
+                        <td data-label="Comparison">
+                          {display(compare.result.end.policy[i], m.unit)}
+                        </td>
+                        <td data-label="vs comparison">
+                          {difference(end.policy[i], compare.result.end.policy[i], m.unit)}
+                        </td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -229,38 +332,42 @@ export function Analysis({
         <div className="analysis-body">
           <h3>What changes {p.metrics[index].label.toLowerCase()}?</h3>
           <p>
-            Each row moves one slider between its two limits and holds the others fixed. Compare the{" "}
-            {result.end.year} outcomes to see which assumption matters most.
+            Each row checks every setting of one slider while holding the others fixed. The lowest
+            and highest {result.end.year} outcomes can occur between the slider limits.
           </p>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Parameter</th>
-                  <th>At minimum</th>
-                  <th>At maximum</th>
-                  <th>Change</th>
+                  <th>Lowest</th>
+                  <th>Highest</th>
+                  <th>Spread</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ l, min, max }) => (
+                {rows.map(({ l, lower, upper, minAt, maxAt, flat }) => (
                   <tr key={l.label}>
                     <th scope="row">{l.label}</th>
-                    <td>
-                      {display(min, unit)} <small>at {leverValue(l, l.min)}</small>
+                    <td data-label="Lowest" title={display(lower, unit, "exact")}>
+                      {display(lower, unit)}{" "}
+                      <small>{flat ? "all settings" : "at " + leverValue(l, minAt)}</small>
                     </td>
-                    <td>
-                      {display(max, unit)} <small>at {leverValue(l, l.max)}</small>
+                    <td data-label="Highest" title={display(upper, unit, "exact")}>
+                      {display(upper, unit)}{" "}
+                      <small>{flat ? "all settings" : "at " + leverValue(l, maxAt)}</small>
                     </td>
-                    <td>{difference(max, min, unit)}</td>
+                    <td data-label="Spread">
+                      {display(upper - lower, unit === "pct" ? "pp" : unit)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="minor">
-            Some controls affect both paths. A flat row means the two endpoints produce the same
-            result for this metric at the current settings.
+            Spread is the difference between the extremes. Where multiple settings tie, the first is
+            shown. Workload assumptions can move both paths. The target solver holds them fixed.
           </p>
         </div>
       )}
@@ -272,6 +379,11 @@ export function Analysis({
           <p>
             {p.calculation} {p.id === 7 ? regionalNote(s) : ""}
           </p>
+          <p>
+            The baseline assumes {p.baseline}. Growth is a workload assumption. The 2020–25
+            population trend supplies the initial value, even for programs with different demand
+            patterns.
+          </p>
           <h4>Inputs and definitions</h4>
           {p.levers.map((l) => (
             <p key={l.label}>
@@ -279,7 +391,7 @@ export function Analysis({
             </p>
           ))}
           {references(p, s.region).map((d) => (
-            <Citation d={d} key={d.id} />
+            <Citation d={d} role={sourceRole(p, d)} key={d.id} />
           ))}
           <button className="link" onClick={openData}>
             Explore the source data

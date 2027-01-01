@@ -13,7 +13,16 @@
   </head>
   <body>
     <div id="root">
-      <div class="loading">Loading CivicLens…</div>
+      <noscript>
+        <main>
+          <h1>CivicLens policy simulator</h1>
+          <p>
+            Enable JavaScript and reload this page to explore policy scenarios. Your browser runs
+            the calculations locally using WebAssembly. A downloaded HTML scenario report can be
+            read with JavaScript disabled.
+          </p>
+        </main>
+      </noscript>
     </div>
     <script type="module" src="./ui/main.tsx"></script>
   </body>
