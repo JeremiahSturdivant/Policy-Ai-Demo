@@ -1902,3 +1902,53 @@ dialog::backdrop {
     font-size: var(--text-xs);
   }
 }
+
+/* Forced colors drop backgrounds and shadows, and leave SVG paint alone. Draw charts, sliders and
+   selections from the reader's own palette. */
+@media (forced-colors: active) {
+  .plot,
+  .sparkline,
+  .legend .key,
+  .slider input[type="range"],
+  .nav nav button[aria-current],
+  .analysis-tabs button[aria-pressed="true"],
+  .tags button[aria-pressed="true"],
+  .kpi.plotted {
+    --color-ink: CanvasText;
+    --color-ink-2: CanvasText;
+    --color-field-ink: CanvasText;
+    --color-muted: CanvasText;
+    --color-good: CanvasText;
+    --color-caution: CanvasText;
+    --color-rule: color-mix(in srgb, CanvasText 40%, Canvas);
+    --color-sheet: Canvas;
+    --color-accent: Highlight;
+    --color-accent-2: Highlight;
+    --color-signal: Highlight;
+    --color-focus: Highlight;
+    --color-band: color-mix(in srgb, Highlight 35%, transparent);
+  }
+  .sparkline,
+  .legend .key,
+  .slider input[type="range"],
+  .nav nav button[aria-current],
+  .analysis-tabs button[aria-pressed="true"],
+  .tags button[aria-pressed="true"],
+  .kpi.plotted {
+    forced-color-adjust: none;
+  }
+  .band-area,
+  .key.band {
+    mix-blend-mode: normal;
+  }
+  .segments button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .brand img {
+    filter: brightness(0);
+  }
+}
