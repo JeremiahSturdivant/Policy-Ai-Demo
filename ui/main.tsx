@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Bookmark, Check, CircleHelp, X } from "lucide-react";
 import mark from "./assets/mark.svg";
+import { cancelAddress, pushAddress, replaceAddress } from "./address";
 import { Controls, RegionSelect } from "./Controls";
 import { Chart, Kpis } from "./Charts";
 import { Explorer, Library, Methodology } from "./Explore";
@@ -110,6 +111,7 @@ function App() {
   useEffect(() => watchSaved(() => setStorage(loadSaved())), []);
   useEffect(() => {
     const restore = () => {
+      cancelAddress();
       setRoute(readRoute());
       closeDialogs();
       notify("");
@@ -140,8 +142,8 @@ function App() {
       topic: next.topic,
       comparisonKey: next.view.comparison?.key,
     };
-    if (replace || hash === location.hash) history.replaceState(state, "", hash);
-    else history.pushState(state, "", hash);
+    if (replace) replaceAddress(state, hash);
+    else pushAddress(state, hash);
     setRoute(next);
     if (!replace) {
       closeDialogs();
